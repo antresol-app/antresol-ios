@@ -1,0 +1,114 @@
+[
+  {
+    "kind": "movie",
+    "tmdbId": 116149,
+    "extId": "",
+    "title": "Paddington",
+    "subtitle": "",
+    "year": 2014,
+    "poster": "/api/images/local/1/poster",
+    "explicit": false,
+    "aliases": [],
+    "kidRequest": {
+      "key": "tmdb:116149",
+      "allowed": true,
+      "request": null
+    }
+  },
+  {
+    "kind": "movie",
+    "tmdbId": 1008042,
+    "extId": "",
+    "title": "Paddington in Peru",
+    "subtitle": "",
+    "year": 2024,
+    "poster": "/api/images/local/1/poster",
+    "explicit": false,
+    "aliases": [],
+    "kidRequest": {
+      "key": "tmdb:1008042",
+      "allowed": true,
+      "request": {
+        "id": 11,
+        "key": "tmdb:1008042",
+        "kind": "movie",
+        "tmdbId": 1008042,
+        "extId": "",
+        "title": "Paddington in Peru",
+        "subtitle": "",
+        "year": 2024,
+        "poster": "/api/images/local/1/poster",
+        "aliases": [],
+        "rating": "G",
+        "status": "pending",
+        "reason": "",
+        "libraryItemId": null,
+        "createdAt": "2026-11-25T08:30:00Z"
+      }
+    }
+  },
+  {
+    "kind": "series",
+    "tmdbId": 2005,
+    "extId": "",
+    "title": "The Adventures of Paddington Bear",
+    "subtitle": "",
+    "year": 1997,
+    "poster": "/api/images/local/4/poster",
+    "explicit": false,
+    "aliases": [],
+    "kidRequest": {
+      "key": "tmdb:2005",
+      "allowed": true,
+      "request": {
+        "id": 12,
+        "key": "tmdb:2005",
+        "kind": "series",
+        "tmdbId": 2005,
+        "extId": "",
+        "title": "The Adventures of Paddington Bear",
+        "subtitle": "",
+        "year": 1997,
+        "poster": "/api/images/local/4/poster",
+        "aliases": [],
+        "rating": "G",
+        "status": "approved",
+        "reason": "",
+        "libraryItemId": null,
+        "createdAt": "2026-11-24T18:10:00Z"
+      }
+    }
+  },
+  {
+    "kind": "movie",
+    "tmdbId": 2006,
+    "extId": "",
+    "title": "Paddington Goes Too Far",
+    "subtitle": "",
+    "year": 1999,
+    "poster": "/api/images/local/1/poster",
+    "explicit": false,
+    "aliases": [],
+    "kidRequest": {
+      "key": "tmdb:2006",
+      "allowed": true,
+      "request": {
+        "id": 13,
+        "key": "tmdb:2006",
+        "kind": "movie",
+        "tmdbId": 2006,
+        "extId": "",
+        "title": "Paddington Goes Too Far",
+        "subtitle": "",
+        "year": 1999,
+        "poster": "/api/images/local/1/poster",
+        "aliases": [],
+        "rating": "G",
+        "status": "declined",
+        "reason": "Maybe when you are older",
+        "libraryItemId": null,
+        "createdAt": "2026-11-23T16:00:00Z"
+      }
+    }
+  }
+]

@@ -1,0 +1,28 @@
+{
+  "note": "The RTP entries of the stats reports an iPhone in a voice room read (outbound-rtp of the microphone's sender, inbound-rtp of two receivers); an old stream's entry sits beside the live one, in either order",
+  "outboundOldFirst": [
+    { "kind": "audio", "counter": 0 },
+    { "kind": "audio", "counter": 2500 }
+  ],
+  "outboundLiveFirst": [
+    { "kind": "audio", "counter": 2500 },
+    { "kind": "audio", "counter": 0 }
+  ],
+  "outboundWithVideo": [
+    { "kind": "video", "counter": 90000 },
+    { "kind": "audio", "counter": 12 }
+  ],
+  "outboundNoKind": [
+    { "kind": null, "counter": 0 },
+    { "kind": null, "counter": 480 }
+  ],
+  "inboundOldFirst": [
+    { "kind": "audio", "counter": 0 },
+    { "kind": "audio", "counter": 1146240 }
+  ],
+  "inboundNothingCounted": [
+    { "kind": "audio", "counter": 0 },
+    { "kind": "audio", "counter": null }
+  ],
+  "empty": []
+}

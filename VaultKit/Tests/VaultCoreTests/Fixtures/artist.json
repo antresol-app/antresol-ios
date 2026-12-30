@@ -1,0 +1,81 @@
+{
+  "card": {
+    "id": 8,
+    "kind": "artist",
+    "title": "Fixture Artist",
+    "subtitle": "",
+    "poster": "/api/images/local/9/poster",
+    "backdrop": "",
+    "logo": "",
+    "progress": 0,
+    "onServer": true
+  },
+  "albums": [
+    {
+      "id": 9,
+      "kind": "album",
+      "title": "Fixture Album",
+      "subtitle": "Fixture Artist",
+      "year": 2020,
+      "poster": "/api/images/local/9/poster",
+      "backdrop": "",
+      "logo": "",
+      "progress": 0,
+      "onServer": true
+    }
+  ],
+  "topTracks": [
+    {
+      "id": 10,
+      "title": "One",
+      "artist": "Fixture Artist",
+      "artistId": 8,
+      "albumId": 9,
+      "album": "Fixture Album",
+      "discNo": 1,
+      "trackNo": 1,
+      "durationMs": 5000,
+      "fileId": 6,
+      "lossless": false,
+      "hasLyrics": false,
+      "cover": "/api/images/local/9/poster",
+      "starred": false,
+      "cue": false
+    },
+    {
+      "id": 11,
+      "title": "Two",
+      "artist": "Fixture Artist",
+      "artistId": 8,
+      "albumId": 9,
+      "album": "Fixture Album",
+      "discNo": 1,
+      "trackNo": 2,
+      "durationMs": 5000,
+      "fileId": 7,
+      "lossless": true,
+      "hasLyrics": false,
+      "cover": "/api/images/local/9/poster",
+      "starred": false,
+      "cue": false
+    },
+    {
+      "id": 12,
+      "title": "Three",
+      "artist": "Fixture Artist",
+      "artistId": 8,
+      "albumId": 9,
+      "album": "Fixture Album",
+      "discNo": 1,
+      "trackNo": 3,
+      "durationMs": 5000,
+      "fileId": 8,
+      "lossless": true,
+      "hasLyrics": false,
+      "cover": "/api/images/local/9/poster",
+      "starred": false,
+      "cue": false
+    }
+  ],
+  "appearsOn": []
+}

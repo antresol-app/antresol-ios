@@ -1,0 +1,140 @@
+{
+  "shelves": [
+    {
+      "id": "reading",
+      "title": "Читаю сейчас",
+      "cards": [
+        {
+          "id": 18,
+          "kind": "comic_volume",
+          "title": "Фикстурная манга",
+          "subtitle": "Том 1",
+          "poster": "/api/images/0772079ebcd3b1600f6711bc856a7ad72ad069cb.jpg",
+          "backdrop": "",
+          "logo": "",
+          "progress": 0.6667,
+          "onServer": true,
+          "seriesId": 17
+        },
+        {
+          "id": 15,
+          "kind": "book",
+          "title": "Крошечный PDF",
+          "subtitle": "Фикстурный Автор",
+          "poster": "",
+          "backdrop": "",
+          "logo": "",
+          "progress": 0.3333,
+          "onServer": true
+        }
+      ]
+    },
+    {
+      "id": "want",
+      "title": "Хочу прочитать",
+      "cards": [
+        {
+          "id": 13,
+          "kind": "book",
+          "title": "Крошечная книга",
+          "subtitle": "Фикстурный Автор",
+          "poster": "",
+          "backdrop": "",
+          "logo": "",
+          "progress": 0,
+          "onServer": true
+        }
+      ]
+    },
+    {
+      "id": "recent",
+      "title": "Недавно добавленные",
+      "cards": [
+        {
+          "id": 15,
+          "kind": "book",
+          "title": "Крошечный PDF",
+          "subtitle": "Фикстурный Автор",
+          "poster": "",
+          "backdrop": "",
+          "logo": "",
+          "progress": 0.3333,
+          "onServer": true
+        },
+        {
+          "id": 14,
+          "kind": "book",
+          "title": "Крошечная книга FB2",
+          "subtitle": "Фикстурный Автор",
+          "poster": "",
+          "backdrop": "",
+          "logo": "",
+          "progress": 1,
+          "onServer": true
+        },
+        {
+          "id": 13,
+          "kind": "book",
+          "title": "Крошечная книга",
+          "subtitle": "Фикстурный Автор",
+          "poster": "",
+          "backdrop": "",
+          "logo": "",
+          "progress": 0,
+          "onServer": true
+        }
+      ]
+    },
+    {
+      "id": "audiobooks",
+      "title": "Аудиокниги",
+      "cards": [
+        {
+          "id": 16,
+          "kind": "audiobook",
+          "title": "Fixture Book",
+          "subtitle": "Fixture Author",
+          "poster": "/api/images/local/16/poster",
+          "backdrop": "",
+          "logo": "",
+          "progress": 0,
+          "onServer": true
+        }
+      ]
+    },
+    {
+      "id": "comics",
+      "title": "Манга и комиксы",
+      "cards": [
+        {
+          "id": 17,
+          "kind": "comic",
+          "title": "Фикстурная манга",
+          "subtitle": "1 том",
+          "poster": "/api/images/0772079ebcd3b1600f6711bc856a7ad72ad069cb.jpg",
+          "backdrop": "",
+          "logo": "",
+          "progress": 0,
+          "onServer": true
+        }
+      ]
+    },
+    {
+      "id": "done",
+      "title": "Прочитано",
+      "cards": [
+        {
+          "id": 14,
+          "kind": "book",
+          "title": "Крошечная книга FB2",
+          "subtitle": "Фикстурный Автор",
+          "poster": "",
+          "backdrop": "",
+          "logo": "",
+          "progress": 1,
+          "onServer": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "tracks": [
+    {
+      "id": 23,
+      "title": "Rock 3",
+      "artist": "Fixture Band",
+      "artistId": 19,
+      "albumId": 20,
+      "album": "Fixture Rock",
+      "discNo": 1,
+      "trackNo": 3,
+      "durationMs": 5000,
+      "fileId": 17,
+      "lossless": false,
+      "hasLyrics": false,
+      "cover": "/api/images/local/20/poster",
+      "starred": false,
+      "cue": false
+    },
+    {
+      "id": 21,
+      "title": "Rock 1",
+      "artist": "Fixture Band",
+      "artistId": 19,
+      "albumId": 20,
+      "album": "Fixture Rock",
+      "discNo": 1,
+      "trackNo": 1,
+      "durationMs": 5000,
+      "fileId": 15,
+      "lossless": false,
+      "hasLyrics": false,
+      "cover": "/api/images/local/20/poster",
+      "starred": false,
+      "cue": false
+    },
+    {
+      "id": 22,
+      "title": "Rock 2",
+      "artist": "Fixture Band",
+      "artistId": 19,
+      "albumId": 20,
+      "album": "Fixture Rock",
+      "discNo": 1,
+      "trackNo": 2,
+      "durationMs": 5000,
+      "fileId": 16,
+      "lossless": false,
+      "hasLyrics": false,
+      "cover": "/api/images/local/20/poster",
+      "starred": false,
+      "cue": false
+    }
+  ]
+}

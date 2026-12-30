@@ -1,0 +1,77 @@
+{
+  "id": 4,
+  "kind": "series",
+  "title": "Fixture Show",
+  "subtitle": "",
+  "poster": "/api/images/local/4/poster",
+  "backdrop": "/api/images/local/4/backdrop",
+  "logo": "",
+  "progress": 0,
+  "onServer": true,
+  "overview": "",
+  "genres": [],
+  "cast": [],
+  "seasons": [
+    {
+      "id": 5,
+      "number": 1,
+      "title": "Сезон 1",
+      "episodes": [
+        {
+          "id": 6,
+          "kind": "episode",
+          "title": "Серия 1",
+          "subtitle": "Fixture Show · Сезон 1, серия 1",
+          "poster": "/api/images/local/4/poster",
+          "backdrop": "/api/images/local/4/backdrop",
+          "logo": "",
+          "progress": 1,
+          "onServer": true,
+          "seriesId": 4,
+          "seasonNo": 1,
+          "episodeNo": 1,
+          "durationMs": 6021,
+          "watched": true
+        },
+        {
+          "id": 7,
+          "kind": "episode",
+          "title": "Серия 2",
+          "subtitle": "Fixture Show · Сезон 1, серия 2",
+          "poster": "/api/images/local/4/poster",
+          "backdrop": "/api/images/local/4/backdrop",
+          "logo": "",
+          "progress": 0,
+          "onServer": true,
+          "seriesId": 4,
+          "seasonNo": 1,
+          "episodeNo": 2,
+          "durationMs": 6021,
+          "watched": false
+        }
+      ]
+    }
+  ],
+  "files": [],
+  "next": {
+    "id": 7,
+    "kind": "episode",
+    "title": "Серия 2",
+    "subtitle": "Fixture Show · Сезон 1, серия 2",
+    "poster": "/api/images/local/4/poster",
+    "backdrop": "/api/images/local/4/backdrop",
+    "logo": "",
+    "progress": 0,
+    "onServer": true,
+    "seriesId": 4,
+    "seasonNo": 1,
+    "episodeNo": 2,
+    "durationMs": 6021,
+    "watched": false
+  },
+  "inWatchlist": false,
+  "actions": {
+    "play": true,
+    "toDevice": false
+  }
+}

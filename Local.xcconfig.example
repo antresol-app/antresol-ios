@@ -1,0 +1,16 @@
+// Copy to Local.xcconfig (git-ignored; `make apple-gen` does it when missing).
+// Every value here overrides the default in project.yml, for Debug and Release.
+//
+// DEVELOPMENT_TEAM: your team id once an Apple ID is added in Xcode
+// (Settings > Accounts): the paid team for App Store archives, or a Personal
+// Team for device installs. Empty: Mac builds sign ad hoc, iOS builds compile only.
+DEVELOPMENT_TEAM =
+// The bundle id defaults to app.antresol.ios. A
+// Personal Team needs a globally unique one of its own, e.g.:
+// VAULT_BUNDLE_ID = com.example.vault
+// Optional: the hosted privacy policy, support and install pages (Info.plist
+// VaultPrivacyPolicyURL / VaultSupportURL / VaultInstallURL; `//` is a comment
+// here, hence $()).
+// VAULT_PRIVACY_POLICY_URL = https:/$()/example.com/vault/privacy
+// VAULT_SUPPORT_URL = https:/$()/example.com/vault/support
+// VAULT_INSTALL_URL = https:/$()/example.com/vault/install

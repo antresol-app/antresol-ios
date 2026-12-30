@@ -1,0 +1,4 @@
+{"title":"Source","rows":[
+ {"ref":"a","label":"Source A","detail":"Dubbed, Professional multi-voice","badges":["1080p","Subtitles"],"final":false},
+ {"ref":"b","label":"Source B","detail":"Dubbed, Studio dub +10","badges":["2160p","Subtitles: RU, EN"],"final":false},
+ {"ref":"c","label":"Source C","detail":"Dubbed","badges":["720p"],"final":false}]}

@@ -1,0 +1,74 @@
+{
+  "card": {
+    "id": 16,
+    "kind": "audiobook",
+    "title": "Fixture Book",
+    "subtitle": "Fixture Author",
+    "poster": "/api/images/local/16/poster",
+    "backdrop": "",
+    "logo": "",
+    "progress": 0,
+    "onServer": true
+  },
+  "kind": "audiobook",
+  "authors": [
+    "Fixture Author"
+  ],
+  "narrator": "",
+  "series": null,
+  "description": "",
+  "year": 0,
+  "lang": "",
+  "files": [
+    {
+      "id": 12,
+      "format": "M4B",
+      "size": 67620,
+      "durationMs": 8000
+    },
+    {
+      "id": 13,
+      "format": "M4B",
+      "size": 67613,
+      "durationMs": 8000
+    }
+  ],
+  "seriesId": 0,
+  "nextId": 0,
+  "readFileId": 0,
+  "progress": null,
+  "want": false,
+  "durationMs": 16000,
+  "chapters": [
+    {
+      "idx": 0,
+      "title": "Part 1 Chapter 1",
+      "fileId": 12,
+      "startMs": 0,
+      "endMs": 4000
+    },
+    {
+      "idx": 1,
+      "title": "Part 1 Chapter 2",
+      "fileId": 12,
+      "startMs": 4000,
+      "endMs": 8000
+    },
+    {
+      "idx": 2,
+      "title": "Part 2 Chapter 1",
+      "fileId": 13,
+      "startMs": 8000,
+      "endMs": 12000
+    },
+    {
+      "idx": 3,
+      "title": "Part 2 Chapter 2",
+      "fileId": 13,
+      "startMs": 12000,
+      "endMs": 16000
+    }
+  ],
+  "volumes": [],
+  "direction": ""
+}

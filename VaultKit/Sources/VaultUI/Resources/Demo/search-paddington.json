@@ -1,0 +1,22 @@
+{
+  "albums": [],
+  "artists": [],
+  "audiobooks": [],
+  "books": [],
+  "comics": [],
+  "songs": [],
+  "library": [
+    {
+      "id": 1,
+      "kind": "movie",
+      "title": "Paddington 2",
+      "subtitle": "",
+      "year": 2017,
+      "poster": "/api/images/local/1/poster",
+      "backdrop": "",
+      "logo": "",
+      "progress": 0,
+      "onServer": true
+    }
+  ]
+}

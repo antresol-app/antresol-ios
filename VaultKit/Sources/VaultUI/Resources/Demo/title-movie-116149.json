@@ -1,0 +1,26 @@
+{
+  "tmdbId": 116149,
+  "extId": "",
+  "kind": "movie",
+  "title": "Paddington",
+  "subtitle": "",
+  "year": 2014,
+  "poster": "/api/images/local/1/poster",
+  "overview": "A young bear travels to London in search of a home and finds a family at Paddington station.",
+  "inLibrary": false,
+  "libraryItemId": null,
+  "backdrop": "/api/images/local/1/backdrop",
+  "genres": [
+    "Family",
+    "Comedy"
+  ],
+  "runtime": 95,
+  "rating": "PG",
+  "cast": [],
+  "seasons": [],
+  "kidRequest": {
+    "key": "tmdb:116149",
+    "allowed": true,
+    "request": null
+  }
+}

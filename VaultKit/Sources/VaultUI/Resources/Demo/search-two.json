@@ -1,0 +1,40 @@
+{
+  "albums": [],
+  "artists": [],
+  "audiobooks": [],
+  "books": [],
+  "comics": [],
+  "library": [
+    {
+      "id": 3,
+      "kind": "movie",
+      "title": "Fixture Two",
+      "subtitle": "",
+      "year": 2021,
+      "poster": "",
+      "backdrop": "",
+      "logo": "",
+      "progress": 0,
+      "onServer": true
+    }
+  ],
+  "songs": [
+    {
+      "id": 11,
+      "title": "Two",
+      "artist": "Fixture Artist",
+      "artistId": 8,
+      "albumId": 9,
+      "album": "Fixture Album",
+      "discNo": 1,
+      "trackNo": 2,
+      "durationMs": 5000,
+      "fileId": 7,
+      "lossless": true,
+      "hasLyrics": false,
+      "cover": "/api/images/local/9/poster",
+      "starred": false,
+      "cue": false
+    }
+  ]
+}

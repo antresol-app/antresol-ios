@@ -1,0 +1,62 @@
+{
+  "shelves": [
+    {
+      "id": "recent-albums",
+      "title": "Недавно добавленные",
+      "cards": [
+        {
+          "id": 20,
+          "kind": "album",
+          "title": "Fixture Rock",
+          "subtitle": "Fixture Band",
+          "year": 2021,
+          "poster": "/api/images/local/20/poster",
+          "backdrop": "",
+          "logo": "",
+          "progress": 0,
+          "onServer": true
+        },
+        {
+          "id": 9,
+          "kind": "album",
+          "title": "Fixture Album",
+          "subtitle": "Fixture Artist",
+          "year": 2020,
+          "poster": "/api/images/local/9/poster",
+          "backdrop": "",
+          "logo": "",
+          "progress": 0,
+          "onServer": true
+        }
+      ]
+    },
+    {
+      "id": "artists",
+      "title": "Артисты",
+      "cards": [
+        {
+          "id": 8,
+          "kind": "artist",
+          "title": "Fixture Artist",
+          "subtitle": "",
+          "poster": "/api/images/local/9/poster",
+          "backdrop": "",
+          "logo": "",
+          "progress": 0,
+          "onServer": true
+        },
+        {
+          "id": 19,
+          "kind": "artist",
+          "title": "Fixture Band",
+          "subtitle": "",
+          "poster": "/api/images/local/20/poster",
+          "backdrop": "",
+          "logo": "",
+          "progress": 0,
+          "onServer": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "free": 68719476736,
+  "others": 734003200,
+  "entries": [
+    {
+      "key": "movie:1",
+      "title": "Fixture One",
+      "subtitle": "2020",
+      "savedAt": "2026-10-25T10:00:00Z",
+      "bytes": 0,
+      "state": "downloading",
+      "assets": [
+        {
+          "asset": {
+            "remotePath": "/api/demo",
+            "localBase": "video-1",
+            "expectedBytes": 1288490188,
+            "resumable": true,
+            "transcodes": false,
+            "unzip": false
+          },
+          "doneBytes": 541165879,
+          "finished": false,
+          "tries": 0
+        }
+      ],
+      "poster": "/api/images/local/1/poster",
+      "quality": "auto",
+      "appliedQuality": {
+        "selected": "auto",
+        "applied": "720",
+        "remote": false
+      }
+    },
+    {
+      "key": "episode:6",
+      "title": "Серия 1",
+      "subtitle": "Fixture Show · С1, Э1",
+      "savedAt": "2026-10-25T10:00:00Z",
+      "bytes": 412090368,
+      "state": "done",
+      "assets": [],
+      "poster": "/api/images/local/4/poster"
+    },
+    {
+      "key": "track:21",
+      "title": "Rock 1",
+      "subtitle": "Fixture Band",
+      "savedAt": "2026-10-25T11:00:00Z",
+      "bytes": 3145728,
+      "state": "done",
+      "assets": [],
+      "poster": "/api/images/local/20/poster"
+    },
+    {
+      "key": "album:9",
+      "title": "Fixture Album",
+      "subtitle": "Fixture Artist",
+      "savedAt": "2026-10-25T10:00:00Z",
+      "bytes": 48234496,
+      "state": "done",
+      "assets": [],
+      "poster": "/api/images/local/9/poster"
+    },
+    {
+      "key": "book:13",
+      "title": "Крошечная книга",
+      "subtitle": "Фикстурный Автор",
+      "savedAt": "2026-10-25T10:00:00Z",
+      "bytes": 2516582,
+      "state": "done",
+      "assets": []
+    },
+    {
+      "key": "audiobook:16",
+      "title": "Fixture Book",
+      "subtitle": "Fixture Author",
+      "savedAt": "2026-10-25T10:00:00Z",
+      "bytes": 96468992,
+      "state": "done",
+      "assets": [],
+      "poster": "/api/images/local/16/poster"
+    },
+    {
+      "key": "comic:17",
+      "title": "Фикстурная манга",
+      "subtitle": "",
+      "savedAt": "2026-10-25T10:00:00Z",
+      "bytes": 12582912,
+      "state": "done",
+      "assets": [],
+      "poster": "/api/images/0772079ebcd3b1600f6711bc856a7ad72ad069cb.jpg"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": 10,
+  "key": "tmdb:116149",
+  "kind": "movie",
+  "tmdbId": 116149,
+  "extId": "",
+  "title": "Paddington",
+  "subtitle": "",
+  "year": 2014,
+  "poster": "/api/images/local/1/poster",
+  "aliases": [],
+  "rating": "G",
+  "status": "pending",
+  "reason": "",
+  "libraryItemId": null,
+  "createdAt": "2026-11-25T10:00:00Z"
+}

@@ -1,0 +1,75 @@
+{
+  "id": 1,
+  "kind": "movie",
+  "title": "Fixture One",
+  "subtitle": "",
+  "year": 2020,
+  "poster": "/api/images/local/1/poster",
+  "backdrop": "/api/images/local/1/backdrop",
+  "logo": "",
+  "progress": 0.4166666666666667,
+  "onServer": true,
+  "overview": "Тестовый фильм из шести секунд: цветные полосы, тон 440 Гц и две реплики субтитров. Нужен, чтобы приложение показывало настоящую карточку фильма с описанием, а снимки экрана получались одинаковыми на любом Mac.",
+  "genres": [],
+  "rating": "12+",
+  "cast": [
+    {
+      "name": "Fixture Actor",
+      "character": "Lead",
+      "photo": "/api/images/cast/fixture-actor"
+    },
+    {
+      "name": "Second Actor",
+      "character": "Friend"
+    }
+  ],
+  "seasons": [],
+  "files": [
+    {
+      "id": 1,
+      "name": "Fixture One (2020).mkv",
+      "size": 270347,
+      "durationMs": 6005,
+      "resolution": "SD",
+      "audio": [
+        {
+          "index": 1,
+          "codec": "ac3",
+          "lang": "",
+          "title": "",
+          "channels": 1,
+          "default": false
+        }
+      ],
+      "subs": [
+        {
+          "index": 2,
+          "codec": "subrip",
+          "lang": "eng",
+          "title": "",
+          "forced": false,
+          "default": false,
+          "external": false,
+          "burnIn": false,
+          "url": "/api/subs/1/2.vtt"
+        },
+        {
+          "index": 1000,
+          "codec": "subrip",
+          "lang": "ru",
+          "title": "",
+          "forced": false,
+          "default": false,
+          "external": true,
+          "burnIn": false,
+          "url": "/api/subs/1/1000.vtt?src=81d60b83"
+        }
+      ]
+    }
+  ],
+  "inWatchlist": false,
+  "actions": {
+    "play": true,
+    "toDevice": true
+  }
+}

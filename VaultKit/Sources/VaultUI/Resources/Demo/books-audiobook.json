@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "id": 16,
+      "kind": "audiobook",
+      "title": "Fixture Book",
+      "subtitle": "Fixture Author",
+      "poster": "/api/images/local/16/poster",
+      "backdrop": "",
+      "logo": "",
+      "progress": 0,
+      "onServer": true
+    }
+  ],
+  "total": 1
+}

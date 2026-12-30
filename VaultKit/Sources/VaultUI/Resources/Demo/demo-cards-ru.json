@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "ways": [],
+  "search": { "label": "По ссылке" },
+  "titles": [],
+  "cards": [
+    { "ref": "c-idle", "way": "fetch", "label": "Скачать", "title": "Очень длинное название ролика, которое должно перейти на вторую строку и оборваться в самом конце", "detail": "Пример канала · 12:34", "poster": "/api/images/local/1/backdrop" },
+    { "ref": "c-busy", "way": "fetch", "label": "Скачать", "title": "Второй ролик", "detail": "Пример канала · 1:02:03", "poster": "/api/images/local/4/backdrop", "state": { "active": true, "fraction": 0.4, "text": "Скачано 40%", "cancel": true } },
+    { "ref": "c-have", "way": "fetch", "label": "Скачать", "title": "Третий ролик", "detail": "Уже в медиатеке", "poster": "/api/images/frame/6", "libraryItemId": 1 },
+    { "ref": "c-error", "way": "fetch", "label": "Скачать", "title": "Четвёртый ролик", "poster": "/api/images/frame/7", "state": { "active": false, "text": "Этот ролик недоступен" } }
+  ]
+}

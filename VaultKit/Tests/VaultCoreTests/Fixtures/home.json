@@ -1,0 +1,146 @@
+{
+  "hero": [
+    {
+      "id": 4,
+      "kind": "series",
+      "title": "Fixture Show",
+      "subtitle": "",
+      "poster": "/api/images/local/4/poster",
+      "backdrop": "/api/images/local/4/backdrop",
+      "logo": "",
+      "progress": 0,
+      "onServer": true
+    },
+    {
+      "id": 1,
+      "kind": "movie",
+      "title": "Fixture One",
+      "subtitle": "",
+      "year": 2020,
+      "poster": "/api/images/local/1/poster",
+      "backdrop": "/api/images/local/1/backdrop",
+      "logo": "",
+      "progress": 0.4166666666666667,
+      "onServer": true
+    }
+  ],
+  "shelves": [
+    {
+      "id": "continue",
+      "title": "Продолжить",
+      "cards": [
+        {
+          "id": 7,
+          "kind": "episode",
+          "title": "Серия 2",
+          "subtitle": "Fixture Show · Сезон 1, серия 2",
+          "poster": "/api/images/local/4/poster",
+          "backdrop": "/api/images/local/4/backdrop",
+          "logo": "",
+          "progress": 0,
+          "onServer": true,
+          "seriesId": 4
+        },
+        {
+          "id": 1,
+          "kind": "movie",
+          "title": "Fixture One",
+          "subtitle": "",
+          "year": 2020,
+          "poster": "/api/images/local/1/poster",
+          "backdrop": "/api/images/local/1/backdrop",
+          "logo": "",
+          "progress": 0.4166666666666667,
+          "onServer": true
+        }
+      ]
+    },
+    {
+      "id": "recently-played",
+      "title": "Слушали недавно",
+      "cards": []
+    },
+    {
+      "id": "reading",
+      "title": "Читаю сейчас",
+      "cards": []
+    },
+    {
+      "id": "recent-movies",
+      "title": "Недавно добавленные фильмы",
+      "cards": [
+        {
+          "id": 3,
+          "kind": "movie",
+          "title": "Fixture Two",
+          "subtitle": "",
+          "year": 2021,
+          "poster": "",
+          "backdrop": "",
+          "logo": "",
+          "progress": 0,
+          "onServer": true
+        },
+        {
+          "id": 2,
+          "kind": "movie",
+          "title": "Fixture Three",
+          "subtitle": "",
+          "year": 2022,
+          "poster": "",
+          "backdrop": "",
+          "logo": "",
+          "progress": 0,
+          "onServer": true
+        },
+        {
+          "id": 1,
+          "kind": "movie",
+          "title": "Fixture One",
+          "subtitle": "",
+          "year": 2020,
+          "poster": "/api/images/local/1/poster",
+          "backdrop": "/api/images/local/1/backdrop",
+          "logo": "",
+          "progress": 0.4166666666666667,
+          "onServer": true
+        }
+      ]
+    },
+    {
+      "id": "recent-series",
+      "title": "Новые серии",
+      "cards": [
+        {
+          "id": 4,
+          "kind": "series",
+          "title": "Fixture Show",
+          "subtitle": "",
+          "poster": "/api/images/local/4/poster",
+          "backdrop": "/api/images/local/4/backdrop",
+          "logo": "",
+          "progress": 0,
+          "onServer": true
+        }
+      ]
+    },
+    {
+      "id": "watchlist",
+      "title": "Хочу посмотреть",
+      "cards": [
+        {
+          "id": 3,
+          "kind": "movie",
+          "title": "Fixture Two",
+          "subtitle": "",
+          "year": 2021,
+          "poster": "",
+          "backdrop": "",
+          "logo": "",
+          "progress": 0,
+          "onServer": true
+        }
+      ]
+    }
+  ]
+}

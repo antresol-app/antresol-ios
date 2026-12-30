@@ -1,0 +1,117 @@
+{
+  "albums": [
+    {
+      "id": 9,
+      "kind": "album",
+      "title": "Fixture Album",
+      "subtitle": "Fixture Artist",
+      "year": 2020,
+      "poster": "/api/images/local/9/poster",
+      "backdrop": "",
+      "logo": "",
+      "progress": 0,
+      "onServer": true
+    },
+    {
+      "id": 20,
+      "kind": "album",
+      "title": "Fixture Rock",
+      "subtitle": "Fixture Band",
+      "year": 2021,
+      "poster": "/api/images/local/20/poster",
+      "backdrop": "",
+      "logo": "",
+      "progress": 0,
+      "onServer": true
+    }
+  ],
+  "artists": [
+    {
+      "id": 8,
+      "kind": "artist",
+      "title": "Fixture Artist",
+      "subtitle": "",
+      "poster": "/api/images/local/9/poster",
+      "backdrop": "",
+      "logo": "",
+      "progress": 0,
+      "onServer": true
+    },
+    {
+      "id": 19,
+      "kind": "artist",
+      "title": "Fixture Band",
+      "subtitle": "",
+      "poster": "/api/images/local/20/poster",
+      "backdrop": "",
+      "logo": "",
+      "progress": 0,
+      "onServer": true
+    }
+  ],
+  "audiobooks": [
+    {
+      "id": 16,
+      "kind": "audiobook",
+      "title": "Fixture Book",
+      "subtitle": "Fixture Author",
+      "poster": "/api/images/local/16/poster",
+      "backdrop": "",
+      "logo": "",
+      "progress": 0,
+      "onServer": true
+    }
+  ],
+  "books": [],
+  "comics": [],
+  "library": [
+    {
+      "id": 1,
+      "kind": "movie",
+      "title": "Fixture One",
+      "subtitle": "",
+      "year": 2020,
+      "poster": "/api/images/local/1/poster",
+      "backdrop": "/api/images/local/1/backdrop",
+      "logo": "",
+      "progress": 0.4166666666666667,
+      "onServer": true
+    },
+    {
+      "id": 4,
+      "kind": "series",
+      "title": "Fixture Show",
+      "subtitle": "",
+      "poster": "/api/images/local/4/poster",
+      "backdrop": "/api/images/local/4/backdrop",
+      "logo": "",
+      "progress": 0,
+      "onServer": true
+    },
+    {
+      "id": 2,
+      "kind": "movie",
+      "title": "Fixture Three",
+      "subtitle": "",
+      "year": 2022,
+      "poster": "",
+      "backdrop": "",
+      "logo": "",
+      "progress": 0,
+      "onServer": true
+    },
+    {
+      "id": 3,
+      "kind": "movie",
+      "title": "Fixture Two",
+      "subtitle": "",
+      "year": 2021,
+      "poster": "",
+      "backdrop": "",
+      "logo": "",
+      "progress": 0,
+      "onServer": true
+    }
+  ],
+  "songs": []
+}

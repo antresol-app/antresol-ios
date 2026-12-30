@@ -1,0 +1,45 @@
+{
+  "audio": [
+    {
+      "index": 1,
+      "codec": "eac3",
+      "lang": "rus",
+      "title": "",
+      "channels": 1,
+      "default": true
+    },
+    {
+      "index": 2,
+      "codec": "aac",
+      "lang": "eng",
+      "title": "",
+      "channels": 2,
+      "default": false
+    }
+  ],
+  "audioIndex": 1,
+  "durationMs": 6021,
+  "hlsComplete": false,
+  "mode": "remux",
+  "quality": {
+    "selected": "auto",
+    "applied": "original",
+    "remote": false
+  },
+  "reason": "HEVC без метки hvc1: видео перепаковывается; контейнер mkv не поддерживается браузером",
+  "startSec": 0,
+  "subtitles": [
+    {
+      "index": 3,
+      "codec": "subrip",
+      "lang": "rus",
+      "title": "",
+      "forced": false,
+      "default": false,
+      "external": false,
+      "burnIn": false,
+      "url": "/api/subs/3/3.vtt"
+    }
+  ],
+  "url": "/api/hls/21c6de31beed443b/index.m3u8"
+}

@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "id": 4,
+      "kind": "series",
+      "title": "Fixture Show",
+      "subtitle": "Драма · Детектив",
+      "poster": "/api/images/local/4/poster",
+      "backdrop": "/api/images/local/4/backdrop",
+      "logo": "",
+      "progress": 0,
+      "onServer": true
+    }
+  ],
+  "total": 1
+}

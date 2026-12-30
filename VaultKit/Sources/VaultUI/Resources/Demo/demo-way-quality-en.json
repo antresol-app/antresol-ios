@@ -1,0 +1,2 @@
+{"title":"Quality","note":"Antresol picks the best version in this quality, or the best one in another if there is none.","rows":[
+ {"ref":"any","label":"Any","final":false},{"ref":"720","label":"720p","final":false},{"ref":"1080","label":"1080p","final":false},{"ref":"2160","label":"4K","final":false}]}

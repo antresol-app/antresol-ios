@@ -1,0 +1,61 @@
+{
+  "id": 3,
+  "kind": "movie",
+  "title": "Fixture Two",
+  "subtitle": "",
+  "year": 2021,
+  "poster": "",
+  "backdrop": "",
+  "logo": "",
+  "progress": 0,
+  "onServer": true,
+  "overview": "",
+  "genres": [],
+  "cast": [],
+  "seasons": [],
+  "files": [
+    {
+      "id": 3,
+      "name": "Fixture Two (2021).mkv",
+      "size": 387185,
+      "durationMs": 6021,
+      "resolution": "SD",
+      "audio": [
+        {
+          "index": 1,
+          "codec": "eac3",
+          "lang": "rus",
+          "title": "",
+          "channels": 1,
+          "default": true
+        },
+        {
+          "index": 2,
+          "codec": "aac",
+          "lang": "eng",
+          "title": "",
+          "channels": 2,
+          "default": false
+        }
+      ],
+      "subs": [
+        {
+          "index": 3,
+          "codec": "subrip",
+          "lang": "rus",
+          "title": "",
+          "forced": false,
+          "default": false,
+          "external": false,
+          "burnIn": false,
+          "url": "/api/subs/3/3.vtt"
+        }
+      ]
+    }
+  ],
+  "inWatchlist": true,
+  "actions": {
+    "play": true,
+    "toDevice": true
+  }
+}

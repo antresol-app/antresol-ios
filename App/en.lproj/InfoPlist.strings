@@ -1,0 +1,5 @@
+/* The system's permission texts in English (the base ones: project.yml has the same). */
+"NSSiriUsageDescription" = "Siri plays the music and audiobooks you ask for from your library.";
+"NSLocalNetworkUsageDescription" = "Antresol finds your Antresol server on your home network and connects to it to show and play your library.";
+"NSCameraUsageDescription" = "The camera reads the QR code on a TV screen to sign the TV in to Antresol.";
+"NSMicrophoneUsageDescription" = "The microphone carries your voice to the people you watch with in Watch Together. Nothing is recorded.";

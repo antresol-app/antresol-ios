@@ -1,0 +1,24 @@
+{
+  "trailers": [
+    {
+      "name": "Official Trailer",
+      "site": "YouTube",
+      "key": "demo-trailer",
+      "type": "Trailer",
+      "lang": "en",
+      "official": true,
+      "url": "https://www.youtube.com/watch?v=demo-trailer",
+      "play": "/api/trailers/demo-trailer/play"
+    },
+    {
+      "name": "Teaser",
+      "site": "YouTube",
+      "key": "demo-teaser",
+      "type": "Teaser",
+      "lang": "en",
+      "official": true,
+      "url": "https://www.youtube.com/watch?v=demo-teaser",
+      "play": "/api/trailers/demo-teaser/play"
+    }
+  ]
+}

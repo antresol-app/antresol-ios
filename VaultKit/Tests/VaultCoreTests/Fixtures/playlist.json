@@ -1,0 +1,69 @@
+{
+  "playlist": {
+    "id": 1,
+    "name": "Fixture Mix",
+    "trackCount": 3,
+    "durationMs": 15000,
+    "cover": "/api/images/local/9/poster",
+    "covers": [
+      "/api/images/local/9/poster"
+    ],
+    "updatedAt": "2026-10-26T13:27:40.776512Z"
+  },
+  "tracks": [
+    {
+      "id": 10,
+      "title": "One",
+      "artist": "Fixture Artist",
+      "artistId": 8,
+      "albumId": 9,
+      "album": "Fixture Album",
+      "discNo": 1,
+      "trackNo": 1,
+      "durationMs": 5000,
+      "fileId": 6,
+      "lossless": false,
+      "hasLyrics": false,
+      "cover": "/api/images/local/9/poster",
+      "starred": false,
+      "cue": false,
+      "idx": 0
+    },
+    {
+      "id": 11,
+      "title": "Two",
+      "artist": "Fixture Artist",
+      "artistId": 8,
+      "albumId": 9,
+      "album": "Fixture Album",
+      "discNo": 1,
+      "trackNo": 2,
+      "durationMs": 5000,
+      "fileId": 7,
+      "lossless": true,
+      "hasLyrics": false,
+      "cover": "/api/images/local/9/poster",
+      "starred": false,
+      "cue": false,
+      "idx": 1
+    },
+    {
+      "id": 12,
+      "title": "Three",
+      "artist": "Fixture Artist",
+      "artistId": 8,
+      "albumId": 9,
+      "album": "Fixture Album",
+      "discNo": 1,
+      "trackNo": 3,
+      "durationMs": 5000,
+      "fileId": 8,
+      "lossless": true,
+      "hasLyrics": false,
+      "cover": "/api/images/local/9/poster",
+      "starred": false,
+      "cue": false,
+      "idx": 2
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+Vault.xcodeproj/
+.build/
+Local.xcconfig
+AppStore.local.xcconfig
+VaultKit/.build/
+VaultKit/.swiftpm/
+VaultKit/Sources/VaultReaderWeb/Resources/reader/*
+!VaultKit/Sources/VaultReaderWeb/Resources/reader/.keep
+docs/screenshots/
+.DS_Store

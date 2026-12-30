@@ -1,0 +1,38 @@
+{
+  "items": [
+    {
+      "id": 15,
+      "kind": "book",
+      "title": "Крошечный PDF",
+      "subtitle": "Фикстурный Автор",
+      "poster": "",
+      "backdrop": "",
+      "logo": "",
+      "progress": 0.3333,
+      "onServer": true
+    },
+    {
+      "id": 14,
+      "kind": "book",
+      "title": "Крошечная книга FB2",
+      "subtitle": "Фикстурный Автор",
+      "poster": "",
+      "backdrop": "",
+      "logo": "",
+      "progress": 1,
+      "onServer": true
+    },
+    {
+      "id": 13,
+      "kind": "book",
+      "title": "Крошечная книга",
+      "subtitle": "Фикстурный Автор",
+      "poster": "",
+      "backdrop": "",
+      "logo": "",
+      "progress": 0,
+      "onServer": true
+    }
+  ],
+  "total": 3
+}

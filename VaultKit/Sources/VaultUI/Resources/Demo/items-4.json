@@ -1,0 +1,83 @@
+{
+  "id": 4,
+  "kind": "series",
+  "title": "Fixture Show",
+  "subtitle": "",
+  "poster": "/api/images/local/4/poster",
+  "backdrop": "/api/images/local/4/backdrop",
+  "logo": "",
+  "progress": 0,
+  "onServer": true,
+  "overview": "",
+  "genres": [],
+  "cast": [],
+  "seasons": [
+    {
+      "id": 5,
+      "number": 1,
+      "title": "Сезон 1",
+      "episodes": [
+        {
+          "id": 6,
+          "kind": "episode",
+          "title": "Серия 1",
+          "subtitle": "Fixture Show · Сезон 1, серия 1",
+          "poster": "/api/images/local/4/poster",
+          "backdrop": "/api/images/local/4/backdrop",
+          "logo": "",
+          "progress": 1,
+          "onServer": true,
+          "seriesId": 4,
+          "seasonNo": 1,
+          "episodeNo": 1,
+          "durationMs": 3000000,
+          "watched": true,
+          "thumb": "/api/images/frame/6",
+          "overview": "Тестовая серия номер 1: герои знакомятся, а в городе пропадает свет. К утру становится ясно, что это только начало."
+        },
+        {
+          "id": 7,
+          "kind": "episode",
+          "title": "Серия 2",
+          "subtitle": "Fixture Show · Сезон 1, серия 2",
+          "poster": "/api/images/local/4/poster",
+          "backdrop": "/api/images/local/4/backdrop",
+          "logo": "",
+          "progress": 0.27,
+          "onServer": true,
+          "seriesId": 4,
+          "seasonNo": 1,
+          "episodeNo": 2,
+          "durationMs": 2640000,
+          "watched": false,
+          "thumb": "/api/images/frame/7",
+          "overview": "Тестовая серия номер 2: поиски приводят на старую станцию, где кто-то оставил карту. Но карта ведёт совсем не туда, куда все думали."
+        }
+      ]
+    }
+  ],
+  "files": [],
+  "next": {
+    "id": 7,
+    "kind": "episode",
+    "title": "Серия 2",
+    "subtitle": "Fixture Show · Сезон 1, серия 2",
+    "poster": "/api/images/local/4/poster",
+    "backdrop": "/api/images/local/4/backdrop",
+    "logo": "",
+    "progress": 0.27,
+    "onServer": true,
+    "seriesId": 4,
+    "seasonNo": 1,
+    "episodeNo": 2,
+    "durationMs": 2640000,
+    "watched": false,
+    "thumb": "/api/images/frame/7",
+    "overview": "Тестовая серия номер 2: поиски приводят на старую станцию, где кто-то оставил карту. Но карта ведёт совсем не туда, куда все думали."
+  },
+  "inWatchlist": false,
+  "actions": {
+    "play": true,
+    "toDevice": false
+  }
+}

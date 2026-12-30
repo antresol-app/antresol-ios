@@ -1,0 +1,300 @@
+# XcodeGen spec for the native Vault app (iPhone, iPad). There is no
+# macOS target; VaultKit still declares macOS so that `swift test` runs there.
+# `make apple-gen` writes Vault.xcodeproj (git-ignored) from this file.
+name: Vault
+options:
+  deploymentTarget:
+    iOS: "26.0"
+  # English: what a device in neither language gets (CFBundleDevelopmentRegion
+  # below), so the project, the bundle and the un-localised Info.plist texts agree
+  developmentLanguage: en
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+# One app, the App Store one: Debug and Release have the same features
+# (Release is what goes to App Store Connect). Demo mode (`-VaultDemo 1`)
+# and its fixtures exist in Debug only. Team and bundle id: Local.xcconfig.
+configs:
+  Debug: debug
+  Release: release
+
+packages:
+  VaultKit:
+    path: VaultKit
+
+settings:
+  base:
+    SWIFT_VERSION: "6"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: 1.0.0
+    CURRENT_PROJECT_VERSION: 1
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+    # Defaults; the git-ignored Local.xcconfig overrides any of them
+    # (project-level settings rank under the target's xcconfig).
+    # The published app has a bundle id of its own, set by its release build;
+    # Local.xcconfig may set yours, e.g. a Personal Team's.
+    VAULT_BUNDLE_ID: app.antresol.ios
+    # The app's name, in this one place: the home screen
+    # (CFBundleDisplayName, CFBundleName) and the .app / executable name. The
+    # Swift module stays Vault. The name "Antresol" is final (the app is on
+    # sale under it); the name and the logo are not under the
+    # code's licence (see README.md): a fork sets its own.
+    VAULT_DISPLAY_NAME: Antresol
+    VAULT_PRODUCT_NAME: $(VAULT_DISPLAY_NAME)
+    VAULT_PRIVACY_POLICY_URL: https://sidun-av.github.io/antresol/privacy.html
+    VAULT_SUPPORT_URL: https://sidun-av.github.io/antresol/support.html
+    VAULT_INSTALL_URL: https://sidun-av.github.io/antresol/install.html
+
+targets:
+  Vault:
+    type: application
+    supportedDestinations: [iOS]
+    sources:
+      - path: App
+        excludes:
+          - Info.plist
+    configFiles:
+      Debug: Local.xcconfig
+      Release: Local.xcconfig
+    postBuildScripts:
+      # The demo fixtures (VaultUI Resources/Demo) only serve demo mode,
+      # which a Release build compiles out (VaultUI/Demo, #if DEBUG): they
+      # leave its bundle before signing. The store build checks it.
+      - name: Drop demo fixtures (Release)
+        basedOnDependencyAnalysis: false
+        script: |
+          [ "$CONFIGURATION" = Release ] || exit 0
+          b="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/VaultKit_VaultUI.bundle"
+          rm -rf "$b/Demo" "$b/Contents/Resources/Demo"
+      # The reader folder's committed placeholder (it keeps the folder, which
+      # SwiftPM copies, in a fresh clone) is not part of the shipped app.
+      - name: Drop the reader placeholder (Release)
+        basedOnDependencyAnalysis: false
+        script: |
+          [ "$CONFIGURATION" = Release ] || exit 0
+          b="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/VaultKit_VaultReaderWeb.bundle"
+          rm -f "$b/reader/.keep" "$b/Contents/Resources/reader/.keep"
+    dependencies:
+      - package: VaultKit
+        product: VaultCore
+      - package: VaultKit
+        product: VaultUI
+      - package: VaultKit
+        product: VaultReaderWeb
+      # the voice room of «Смотреть вместе» (the LiveKit Swift SDK, WebRTC inside)
+      - package: VaultKit
+        product: VaultVoice
+      - target: VaultWidgets
+        embed: true
+    entitlements:
+      path: App/App.entitlements
+      properties:
+        # the app's own group first: what it saves without naming a group stays its own
+        keychain-access-groups: [$(AppIdentifierPrefix)$(VAULT_BUNDLE_ID), $(AppIdentifierPrefix)$(VAULT_BUNDLE_ID).shared]
+        # Apple's CarPlay audio grant (2026-12-21) and Siri («play … in Antresol»): both are on the bundle id
+        com.apple.developer.carplay-audio: true
+        com.apple.developer.siri: true
+    info:
+      path: App/Info.plist
+      properties:
+        # the group the app and its widgets share (VaultCore WidgetSession)
+        VaultKeychainGroup: $(AppIdentifierPrefix)$(VAULT_BUNDLE_ID).shared
+        # a widget's tap (VaultCore WidgetLink)
+        CFBundleURLTypes:
+          - CFBundleURLName: $(VAULT_BUNDLE_ID)
+            CFBundleURLSchemes: [antresol]
+        CFBundleDisplayName: $(VAULT_DISPLAY_NAME)
+        CFBundleName: $(VAULT_DISPLAY_NAME)
+        # English is what a device in neither language gets (the system's
+        # alerts and controls; the interface itself: L10n.resolveLanguage).
+        # Russian stays the source text of the strings in code.
+        CFBundleDevelopmentRegion: en
+        # Russian (source) and English: the app follows the system, and iOS
+        # offers Settings → Antresol → Language (VaultUI L10n+Language).
+        CFBundleLocalizations: [ru, en]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.entertainment
+        # audio: music, audiobooks and Picture in Picture video (the only one)
+        UIBackgroundModes: [audio]
+        # the one background task: a device copy's preparation started by the
+        # person (iOS 26 BGContinuedProcessingTask, one per save, system
+        # progress UI; VaultUI CopyPreparationTasks). Needs no background mode.
+        # The store build allows exactly this identifier.
+        BGTaskSchedulerPermittedIdentifiers: [$(VAULT_BUNDLE_ID).device-copy.*]
+        # the permission texts here are the base (English) ones; Russian: App/ru.lproj/InfoPlist.strings
+        # Siri and CarPlay: «play <name> in Antresol», «continue <book>» (MediaIntentHandler)
+        INIntentsSupported: [INPlayMediaIntent]
+        INSupportedMediaCategories: [INMediaCategoryMusic, INMediaCategoryAudiobooks]
+        NSSiriUsageDescription: Siri plays the music and audiobooks you ask for from your library.
+        NSLocalNetworkUsageDescription: Antresol finds your Antresol server on your home network and connects to it to show and play your library.
+        # «В этой сети» on the address screen: Bonjour only (a UDP broadcast probe
+        # would need Apple's multicast entitlement)
+        NSBonjourServices: [_antresol._tcp]
+        # «Войти на телевизоре»: the QR code on the TV's sign-in screen (iOS only)
+        NSCameraUsageDescription: The camera reads the QR code on a TV screen to sign the TV in to Antresol.
+        # «Смотреть вместе»: your voice for the people watching with you (asked when you join, not at launch)
+        NSMicrophoneUsageDescription: The microphone carries your voice to the people you watch with in Watch Together. Nothing is recorded.
+        # NO means «exempt from Apple's documentation requirements», not «no encryption»: the voice of «Смотреть
+        # вместе» is WebRTC with its own standard DTLS-SRTP (LiveKit's binary, not the OS's). That needs a document
+        # only where the app is sold in France, so it is off sale there and this answer holds
+        # only while it stays so.
+        ITSAppUsesNonExemptEncryption: false
+        VaultPrivacyPolicyURL: $(VAULT_PRIVACY_POLICY_URL)
+        VaultSupportURL: $(VAULT_SUPPORT_URL)
+        VaultInstallURL: $(VAULT_INSTALL_URL)
+        # NSAllowsArbitraryLoads alone: next to NSAllowsLocalNetworking it is
+        # ignored, and an http away address on a hostname (DDNS, Tailscale) fails
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        # HIG «Launching»: the launch screen is the first screen without its
+        # content (the app's black background), no logo, no splash after it.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIApplicationSceneManifest:
+          # one window: AppModel is one per process
+          UIApplicationSupportsMultipleScenes: false
+        # iPhone only: the car's scene joins the phone's window (an iPhone never opens a second window)
+        UIApplicationSceneManifest~iphone:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            CPTemplateApplicationSceneSessionRoleApplication:
+              - UISceneClassName: CPTemplateApplicationScene
+                UISceneConfigurationName: CarPlay
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarPlaySceneDelegate
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_NAME: $(VAULT_PRODUCT_NAME)
+        PRODUCT_MODULE_NAME: Vault
+        PRODUCT_BUNDLE_IDENTIFIER: $(VAULT_BUNDLE_ID)
+        TARGETED_DEVICE_FAMILY: "1,2"
+        # App/AppIcon.icon (Icon Composer: layered Liquid Glass «Дом», violet,
+        # light/dark/tinted/clear); actool compiles it.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        # Not offered as an iPad app on the Mac either: with the macOS target
+        # gone Xcode would turn this on, and nothing runs the app there.
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+      configs:
+        Release:
+          # the «Drop …» phases delete inside the built bundle
+          ENABLE_USER_SCRIPT_SANDBOXING: NO
+
+  # The home and lock screen widgets. They ask the server themselves, with the
+  # session the app leaves in the shared Keychain group (no App Group).
+  VaultWidgets:
+    type: app-extension
+    supportedDestinations: [iOS]
+    sources:
+      - path: Widgets
+        excludes: [Info.plist]
+      - path: App/PrivacyInfo.xcprivacy
+    configFiles:
+      Debug: Local.xcconfig
+      Release: Local.xcconfig
+    dependencies:
+      - package: VaultKit
+        product: VaultCore
+      - sdk: WidgetKit.framework
+      - sdk: AppIntents.framework
+    entitlements:
+      path: Widgets/Widgets.entitlements
+      properties:
+        keychain-access-groups: [$(AppIdentifierPrefix)$(VAULT_BUNDLE_ID).shared]
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: $(VAULT_DISPLAY_NAME)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [ru, en]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        VaultKeychainGroup: $(AppIdentifierPrefix)$(VAULT_BUNDLE_ID).shared
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_NAME: AntresolWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: $(VAULT_BUNDLE_ID).widgets
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        TARGETED_DEVICE_FAMILY: "1,2"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+
+  VaultAppTests:
+    type: bundle.unit-test
+    supportedDestinations: [iOS]
+    sources:
+      - path: AppTests
+      # a file server the transport's tests share
+      - path: VaultKit/Tests/VaultCoreTests/RangeServer.swift
+    configFiles:
+      Debug: Local.xcconfig
+      Release: Local.xcconfig
+    dependencies:
+      - target: Vault
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(VAULT_BUNDLE_ID).tests
+        GENERATE_INFOPLIST_FILE: YES
+        # XcodeGen writes the host path from the target name (Vault.app); the
+        # product is $(VAULT_PRODUCT_NAME).app
+        TEST_HOST[sdk=iphonesimulator*]: $(BUILT_PRODUCTS_DIR)/$(VAULT_PRODUCT_NAME).app/$(VAULT_PRODUCT_NAME)
+        TEST_HOST[sdk=iphoneos*]: $(BUILT_PRODUCTS_DIR)/$(VAULT_PRODUCT_NAME).app/$(VAULT_PRODUCT_NAME)
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+  VaultUITests:
+    type: bundle.ui-testing
+    supportedDestinations: [iOS]
+    sources:
+      - path: UITests
+    configFiles:
+      Debug: Local.xcconfig
+      Release: Local.xcconfig
+    dependencies:
+      - target: Vault
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(VAULT_BUNDLE_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Vault
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+schemes:
+  Vault:
+    build:
+      targets:
+        Vault: all
+        VaultWidgets: all
+        VaultAppTests: [test]
+        VaultUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - VaultAppTests
+        - VaultUITests
+      environmentVariables:
+        VAULT_FIXTURE_URL: $(VAULT_FIXTURE_URL)
+    profile:
+      config: Release
+    archive:
+      config: Release

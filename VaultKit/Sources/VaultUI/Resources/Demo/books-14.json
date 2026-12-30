@@ -1,0 +1,45 @@
+{
+  "card": {
+    "id": 14,
+    "kind": "book",
+    "title": "Крошечная книга FB2",
+    "subtitle": "Фикстурный Автор",
+    "poster": "",
+    "backdrop": "",
+    "logo": "",
+    "progress": 1,
+    "onServer": true
+  },
+  "kind": "book",
+  "authors": [
+    "Фикстурный Автор"
+  ],
+  "narrator": "",
+  "series": null,
+  "description": "",
+  "year": 0,
+  "lang": "ru",
+  "files": [
+    {
+      "id": 10,
+      "format": "FB2",
+      "size": 514,
+      "durationMs": 0
+    }
+  ],
+  "seriesId": 0,
+  "nextId": 0,
+  "readFileId": 10,
+  "progress": {
+    "fraction": 1,
+    "locator": "",
+    "positionMs": 0,
+    "durationMs": 0,
+    "finished": true
+  },
+  "want": false,
+  "durationMs": 0,
+  "chapters": [],
+  "volumes": [],
+  "direction": ""
+}

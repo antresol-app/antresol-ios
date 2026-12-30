@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "ways": [],
+  "search": { "label": "From a link" },
+  "titles": [],
+  "cards": [
+    { "ref": "c-idle", "way": "fetch", "label": "Download", "title": "A very long clip title that has to wrap onto a second line and then be cut off at the very end of that same long line", "detail": "Sample channel · 12:34", "poster": "/api/images/local/1/backdrop" },
+    { "ref": "c-busy", "way": "fetch", "label": "Download", "title": "Second clip", "detail": "Sample channel · 1:02:03", "poster": "/api/images/local/4/backdrop", "state": { "active": true, "fraction": 0.4, "text": "Downloading 40%", "cancel": true } },
+    { "ref": "c-have", "way": "fetch", "label": "Download", "title": "Third clip", "detail": "Already in the library", "poster": "/api/images/frame/6", "libraryItemId": 1 },
+    { "ref": "c-error", "way": "fetch", "label": "Download", "title": "Fourth clip", "poster": "/api/images/frame/7", "state": { "active": false, "text": "This clip is not available" } }
+  ]
+}

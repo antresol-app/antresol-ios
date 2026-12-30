@@ -1,0 +1,39 @@
+{
+  "items": [
+    {
+      "id": 12,
+      "title": "Three",
+      "artist": "Fixture Artist",
+      "artistId": 8,
+      "albumId": 9,
+      "album": "Fixture Album",
+      "discNo": 1,
+      "trackNo": 3,
+      "durationMs": 5000,
+      "fileId": 8,
+      "lossless": true,
+      "hasLyrics": false,
+      "cover": "/api/images/local/9/poster",
+      "starred": true,
+      "cue": false
+    },
+    {
+      "id": 11,
+      "title": "Two",
+      "artist": "Fixture Artist",
+      "artistId": 8,
+      "albumId": 9,
+      "album": "Fixture Album",
+      "discNo": 1,
+      "trackNo": 2,
+      "durationMs": 5000,
+      "fileId": 7,
+      "lossless": true,
+      "hasLyrics": false,
+      "cover": "/api/images/local/9/poster",
+      "starred": true,
+      "cue": false
+    }
+  ],
+  "total": 2
+}

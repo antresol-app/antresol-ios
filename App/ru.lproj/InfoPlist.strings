@@ -1,0 +1,5 @@
+/* The system's permission texts in Russian. */
+"NSSiriUsageDescription" = "Siri включает из вашей медиатеки музыку и аудиокниги, о которых вы просите.";
+"NSLocalNetworkUsageDescription" = "Antresol находит ваш сервер Antresol в домашней сети и подключается к нему, чтобы показывать и воспроизводить медиатеку.";
+"NSCameraUsageDescription" = "Камера считывает QR-код на экране телевизора, чтобы войти на нём в Antresol.";
+"NSMicrophoneUsageDescription" = "Микрофон передаёт ваш голос тем, с кем вы смотрите вместе. Запись не ведётся.";

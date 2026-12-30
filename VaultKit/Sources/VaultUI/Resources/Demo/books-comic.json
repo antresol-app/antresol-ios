@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "id": 17,
+      "kind": "comic",
+      "title": "Фикстурная манга",
+      "subtitle": "1 том",
+      "poster": "/api/images/0772079ebcd3b1600f6711bc856a7ad72ad069cb.jpg",
+      "backdrop": "",
+      "logo": "",
+      "progress": 0,
+      "onServer": true
+    }
+  ],
+  "total": 1
+}

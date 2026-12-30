@@ -1,0 +1,39 @@
+{
+  "card": {
+    "id": 13,
+    "kind": "book",
+    "title": "Крошечная книга",
+    "subtitle": "Фикстурный Автор",
+    "poster": "",
+    "backdrop": "",
+    "logo": "",
+    "progress": 0,
+    "onServer": true
+  },
+  "kind": "book",
+  "authors": [
+    "Фикстурный Автор"
+  ],
+  "narrator": "",
+  "series": null,
+  "description": "",
+  "year": 0,
+  "lang": "ru",
+  "files": [
+    {
+      "id": 9,
+      "format": "EPUB",
+      "size": 2305,
+      "durationMs": 0
+    }
+  ],
+  "seriesId": 0,
+  "nextId": 0,
+  "readFileId": 9,
+  "progress": null,
+  "want": true,
+  "durationMs": 0,
+  "chapters": [],
+  "volumes": [],
+  "direction": ""
+}

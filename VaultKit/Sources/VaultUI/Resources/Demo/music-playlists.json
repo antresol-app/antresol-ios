@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "id": 1,
+      "name": "Fixture Mix",
+      "trackCount": 3,
+      "durationMs": 15000,
+      "cover": "/api/images/local/9/poster",
+      "covers": [
+        "/api/images/local/9/poster"
+      ],
+      "updatedAt": "2026-10-26T13:27:40.776512Z"
+    }
+  ]
+}

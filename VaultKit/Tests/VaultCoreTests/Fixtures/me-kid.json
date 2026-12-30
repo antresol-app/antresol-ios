@@ -1,0 +1,10 @@
+{
+  "id": 2,
+  "name": "Ребёнок",
+  "avatar": "grad-2",
+  "hasPassword": false,
+  "isAdmin": false,
+  "isKid": true,
+  "maxRating": "12+",
+  "remote": false
+}

@@ -1,0 +1,49 @@
+{
+  "id": 7,
+  "kind": "episode",
+  "title": "Серия 2",
+  "subtitle": "Fixture Show · Сезон 1, серия 2",
+  "poster": "/api/images/local/4/poster",
+  "backdrop": "/api/images/local/4/backdrop",
+  "logo": "",
+  "progress": 0,
+  "onServer": true,
+  "seriesId": 4,
+  "overview": "",
+  "genres": [],
+  "cast": [],
+  "seasons": [],
+  "files": [
+    {
+      "id": 67,
+      "name": "Fixture Show S01E02.mkv",
+      "size": 912000000,
+      "durationMs": 1920000,
+      "resolution": "1080p",
+      "audio": [
+        {
+          "index": 1,
+          "codec": "ac3",
+          "lang": "eng",
+          "title": "Оригинал",
+          "channels": 6,
+          "default": false
+        },
+        {
+          "index": 2,
+          "codec": "ac3",
+          "lang": "rus",
+          "title": "Многоголосый закадровый (студия «Северный ветер»)",
+          "channels": 6,
+          "default": true
+        }
+      ],
+      "subs": []
+    }
+  ],
+  "inWatchlist": false,
+  "actions": {
+    "play": true,
+    "toDevice": false
+  }
+}
