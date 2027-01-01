@@ -30,6 +30,8 @@ struct TitleDownloadsPanel: View {
     var audio: TitleAudioModel?
 
     @State private var page: Page
+    /// The rows' own height.
+    @State private var height: CGFloat = 0
     enum Page { case main, audio }
 
     init(season: Season, progress: SeasonProgress, rows: @escaping () -> [SeasonGroup.Row], media: OfflineMedia? = nil,
@@ -65,15 +67,20 @@ struct TitleDownloadsPanel: View {
     var body: some View {
         let list = rows()
         ViewThatFits(in: .vertical) {
-            paged(list)
-            ScrollView { paged(list) }.scrollIndicators(.hidden)
+            measured(list)
+            ScrollView { measured(list) }.scrollIndicators(.hidden)
         }
         .frame(idealWidth: Tokens.Control.downloadsPanelWidth)
-        // a sheet (iPhone) taller than the list: the list starts at its top
         .frame(maxHeight: .infinity, alignment: .top)
+        // a sheet (iPhone) is as tall as the rows
+        .contentFittedSheet(height: height)
         .task(id: season.id) {
             if let first = season.episodes.min(by: { $0.episodeNo < $1.episodeNo }) { await audio?.load(episodeId: first.id) }
         }
+    }
+
+    private func measured(_ list: [SeasonGroup.Row]) -> some View {
+        paged(list).onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
     }
 
     @ViewBuilder private func paged(_ list: [SeasonGroup.Row]) -> some View {
@@ -117,7 +124,7 @@ struct TitleDownloadsPanel: View {
                 RowSeparator()
             }
             if let smart {
-                SmartDownloadsRow(on: smart, disabled: disabled, set: setSmart)
+                SmartDownloadsRow(on: smart, disabled: disabled, systemImage: "forward.end", set: setSmart)
                     .padding(.horizontal, Tokens.Spacing.s4)
                     .padding(.vertical, Tokens.Spacing.s2)
                 if !rows.isEmpty { RowSeparator() }

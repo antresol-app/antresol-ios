@@ -89,6 +89,7 @@ Xcode builds go to `.build/dd`.
 | `make apple-snapshots` | Same snapshot tests with `SNAPSHOTS=1`: writes `docs/screenshots/app-c-<component>.png` |
 | `make apple-ios-check` | Builds for the generic iOS Simulator and generic iOS, unsigned |
 | `make apple-sim-test [VAULT_FIXTURE_URL=…]` | Runs `VaultAppTests` on the `Vault iPhone` simulator (skips when it does not exist) |
+| `make apple-layout-test` | The controls' real sizes under the system's glass (`AppTests/LayoutTests`), on a simulator it makes and deletes; runs before every store build |
 | `make apple-ui-test [ONLY=<class>]` | Runs the UI tests on the same simulator: all of them (long), or one class |
 | `make apple-shots-sim SCREENS="…"` | Demo-mode simulator screenshots → `app-<screen>-phone.png`, `app-<screen>-pad.png` |
 | `make apple-fixtures` | Re-captures the API fixtures (see below) |

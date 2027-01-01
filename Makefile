@@ -16,7 +16,7 @@ SCREENS ?= address profiles password
 DEVICE ?=
 
 .PHONY: apple-reader apple-gen apple-test apple-fixtures apple-snapshots apple-ios-check \
-	apple-sim-test apple-ui-test apple-shots-sim apple-device apple-device-test
+	apple-sim-test apple-layout-test apple-ui-test apple-shots-sim apple-device apple-device-test
 
 # The reader bundle (web/src/reader/native, built by Vite into
 # VaultReaderWeb/Resources/reader; generated, not committed).
@@ -47,6 +47,14 @@ apple-sim-test: apple-gen
 	@if xcrun simctl list devices available | grep -q "Vault iPhone ("; then \
 		xcodebuild test $(APPLE_PROJECT) -only-testing:VaultAppTests -destination 'platform=iOS Simulator,name=Vault iPhone' VAULT_FIXTURE_URL=$(VAULT_FIXTURE_URL); \
 	else echo "apple-sim-test: no \"Vault iPhone\" simulator (see README.md), skipped"; fi
+
+# The controls' real sizes (AppTests/LayoutTests): only a simulator draws the system's glass, the package's
+# snapshots draw a flat stand-in. It makes its own simulator and deletes it, so it is never skipped.
+apple-layout-test: apple-gen
+	@sim=$$(xcrun simctl create "Vault layout" com.apple.CoreSimulator.SimDeviceType.iPhone-17) || exit 1; \
+	trap 'xcrun simctl shutdown $$sim 2>/dev/null; xcrun simctl delete $$sim' EXIT; \
+	xcrun simctl bootstatus $$sim -b >/dev/null && \
+	xcodebuild test $(APPLE_PROJECT) -only-testing:VaultAppTests/LayoutTests -destination "platform=iOS Simulator,id=$$sim"
 
 # The UI tests drive the app by touch and take long; ONLY names one class.
 ONLY ?=

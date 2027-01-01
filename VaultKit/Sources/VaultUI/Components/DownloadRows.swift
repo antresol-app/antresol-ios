@@ -282,13 +282,20 @@ struct OfflineStatusRow: View {
 struct SmartDownloadsRow: View {
     var on: Bool
     var disabled = false
+    /// Among rows that have icons (`MenuRow`): its words start where theirs do.
+    var systemImage: String?
     var set: (Bool) -> Void
 
     var body: some View {
         Toggle(isOn: Binding(get: { on }, set: { set($0) })) {
-            Text(L10n.smartDownloads)
-                .font(Tokens.Typography.body)
-                .foregroundStyle(Tokens.Colors.label)
+            HStack(spacing: Tokens.Spacing.s3) {
+                if let systemImage {
+                    Image(systemName: systemImage).frame(width: Tokens.Spacing.s6)
+                }
+                Text(L10n.smartDownloads)
+            }
+            .font(Tokens.Typography.body)
+            .foregroundStyle(Tokens.Colors.label)
         }
         .toggleStyle(.switch)
         .tint(Tokens.Colors.accent)

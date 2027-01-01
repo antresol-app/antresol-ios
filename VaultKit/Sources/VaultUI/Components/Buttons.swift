@@ -10,7 +10,7 @@ import SwiftUI
 //   MediaCircleButton — the circle over the video picture (PiP, full screen), glyph optically centred
 //   capsuleButtonStyle — a circle in a glass capsule's row (the together capsule): bare, lit or prominent
 //   ChipButton     — «Все альбомы», genres, «Перемешать все»
-//   ActionTile     — the item page's icon-over-label tile
+//   PlayRow        — a title page's one row: the white pill, then round buttons (films, series, books)
 //   ToolbarButton  — an icon in a system toolbar (the system draws its glass)
 //   TextLink       — a quiet accent link under a form («Политика конфиденциальности»)
 //   TextButton     — a word that acts in a row or a footer, no glass («Повторить», «Удалить»)
@@ -44,8 +44,15 @@ enum ControlSize: Sendable {
 
     var font: Font { self == .compact ? Tokens.Typography.buttonSmall : Tokens.Typography.button }
     var system: SwiftUI.ControlSize { self == .regular ? .large : .regular }
-    /// The least size of a label inside its glass (nil: the system's own).
-    var labelHeight: CGFloat? { self == .hero ? Tokens.Control.heroLabelHeight : nil }
+    /// The least size of a label inside its glass (nil: the system's own). A page action's is the glyph box of
+    /// the circles beside it, so the pill and the circles are of one height.
+    var labelHeight: CGFloat? {
+        switch self {
+        case .hero: Tokens.Control.heroLabelHeight
+        case .regular: Tokens.Control.iconGlyph
+        case .compact: nil
+        }
+    }
     var labelWidth: CGFloat? { self == .hero ? Tokens.Control.heroLabelWidth : nil }
     /// A circle button's glyph box.
     var glyphBox: CGFloat { self == .hero ? Tokens.Control.heroLabelHeight : Tokens.Control.iconGlyph }
@@ -54,8 +61,9 @@ enum ControlSize: Sendable {
 extension View {
     /// A capsule text button: `.glassProminent` for the primary (white) and
     /// accent roles, `.glass` for the rest.
-    func actionButtonStyle(_ role: ActionRole = .secondary, size: ControlSize = .regular) -> some View {
-        modifier(ActionStyle(role: role, size: size))
+    /// `tight`: the glass of the smaller control around a taller label (two lines in a page action's height).
+    func actionButtonStyle(_ role: ActionRole = .secondary, size: ControlSize = .regular, tight: Bool = false) -> some View {
+        modifier(ActionStyle(role: role, size: size, tight: tight))
     }
 
     /// A circle icon button on glass. `glassTint` colours the glass (the
@@ -125,17 +133,12 @@ extension View {
     func avatarButtonStyle() -> some View {
         menuStyle(.button).buttonStyle(AvatarGlassButtonStyle())
     }
-
-    /// The item page's rounded glass tile.
-    func tileButtonStyle() -> some View {
-        foregroundStyle(Tokens.Colors.label)
-            .modifier(SystemGlassButton(shape: .card, size: .large))
-    }
 }
 
 private struct ActionStyle: ViewModifier {
     var role: ActionRole
     var size: ControlSize
+    var tight = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     func body(content: Content) -> some View {
@@ -154,7 +157,7 @@ private struct ActionStyle: ViewModifier {
             // one prominent action per view (HIG); white with a black label, as in the TV app
             text
                 .foregroundStyle(role == .primary ? Tokens.Colors.labelInverse : role == .accent ? Tokens.Colors.onMedia : Tokens.Colors.label)
-                .modifier(SystemGlassButton(shape: .capsule, size: size.system,
+                .modifier(SystemGlassButton(shape: .capsule, size: tight ? .regular : size.system,
                                             prominent: role == .primary ? Tokens.Colors.label : role == .accent ? Tokens.Colors.accent : nil))
         }
     }
@@ -289,15 +292,18 @@ struct ActionButton: View {
                 .opacity(busy && !busyWords ? 0 : 1)
                 if busy && !busyWords { ProgressView().controlSize(.small) }
             }
-            .frame(minWidth: size.labelWidth, minHeight: size.labelHeight)
+            .frame(minWidth: size.labelWidth, minHeight: twoLines ? Tokens.Control.twoLineLabelHeight : size.labelHeight)
             // stretch to the offered width (a phone's full-width «Смотреть», equal halves in a row)
             .frame(maxWidth: fill ? .infinity : nil)
         }
-        .actionButtonStyle(role, size: size)
+        // two lines stand in the smaller glass padding: the pill stays as tall as a one-line one
+        .actionButtonStyle(role, size: size, tight: twoLines)
         .disabled(busy)
         .accessibilityLabel(title)
         .accessibilityValue(detail ?? "")
     }
+
+    private var twoLines: Bool { detail != nil && size == .regular }
 
     @ViewBuilder private var words: some View {
         if let detail {
@@ -417,41 +423,17 @@ struct ChipButton: View {
     }
 }
 
-/// The content of a tile: icon over a label of at most two lines. It takes
-/// the height its row gives it (ActionRow makes the tiles of a row as tall as
-/// the tallest), so a label that wraps does not make its tile taller than the rest.
-struct TileLabel<Icon: View>: View {
-    var title: String
-    @ViewBuilder var icon: () -> Icon
+/// A title page's one row of actions, whatever the title is (a film, a series, a book, a comic): the white pill,
+/// then round glass buttons of its height, all at one distance. Every such page lays its row out here.
+struct PlayRow<Main: View, Circles: View>: View {
+    @ViewBuilder var main: () -> Main
+    @ViewBuilder var circles: () -> Circles
 
     var body: some View {
-        VStack(spacing: Tokens.Spacing.s2) {
-            icon()
-                .font(Tokens.Typography.pageSubtitle.weight(.medium))
-                .frame(height: Tokens.Spacing.s6)
-            Text(title)
-                .font(Tokens.Typography.captionStrong)
-                // one word shrinks a little; on two lines it broke in the middle («Сохра-нить»)
-                .lineLimit(title.contains(" ") ? 2 : 1)
-                .multilineTextAlignment(.center)
-                .minimumScaleFactor(title.contains(" ") ? 0.85 : 0.7)
+        HStack(spacing: Tokens.Spacing.s3) {
+            main()
+            circles()
         }
-        .frame(maxWidth: .infinity, minHeight: Tokens.Control.tileContentHeight, maxHeight: .infinity)
-    }
-}
-
-struct ActionTile: View {
-    var title: String
-    var systemImage: String
-    var disabled = false
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            TileLabel(title: title) { Image(systemName: systemImage) }
-        }
-        .tileButtonStyle()
-        .disabled(disabled)
     }
 }
 
@@ -474,7 +456,8 @@ struct PlayProgressButton: View {
                 label(bar: fraction)
                 label(bar: nil)
             }
-            .frame(minWidth: Tokens.Control.playCapsule, maxWidth: fill ? .infinity : nil)
+            .frame(minWidth: Tokens.Control.playCapsule, minHeight: ControlSize.regular.labelHeight)
+            .frame(maxWidth: fill ? .infinity : nil)
         }
         .actionButtonStyle(.primary)
         .accessibilityLabel(accessibilityLabel)
@@ -594,8 +577,7 @@ struct ActionRow<Content: View>: View {
         let layout = stacked ? AnyLayout(VStackLayout(spacing: spacing)) : fitsLabels ? AnyLayout(FittingRowLayout(spacing: spacing)) : AnyLayout(HStackLayout(spacing: spacing))
         GlassGroup(spacing: spacing) {
             layout { content() }
-                // side by side: the row is as tall as its tallest button (a tile whose label
-                // wraps), and the tiles that can grow (TileLabel) fill it
+                // side by side: the row is as tall as its tallest button
                 .fixedSize(horizontal: false, vertical: !stacked)
         }
     }

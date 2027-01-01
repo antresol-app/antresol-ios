@@ -10,6 +10,11 @@ enum BookText {
         return L10n.resumePercent(max(1, Int((p.fraction * 100).rounded())))
     }
 
+    /// `primaryLabel` where it does not fit: «Продолжить».
+    static func shortLabel(_ b: BookDetail) -> String {
+        primaryLabel(b) == L10n.read ? L10n.read : L10n.resume
+    }
+
     static func markLabel(finished: Bool) -> String { finished ? L10n.markUnread : L10n.markRead }
 
     /// «Классика · книга 2».
@@ -38,20 +43,9 @@ struct BookDetailActions {
     var onRead: () -> Void = {}
     var onWant: () -> Void = {}
     var onMark: () -> Void = {}
-    /// Read where the tile is drawn (`SaveState` has the progress in it, which the page need not follow).
-    var saveState: () -> SaveState = { .none }
+    /// Where the save stands, with no progress in it (`DownloadCenter.phase(for:)`): the «…» menu reads it.
+    var saveState: SaveState = .none
     var onDevice: (SaveText.Action) -> Void = { _ in }
-}
-
-/// «На это устройство» tile of a book page; it reads the save's progress in its
-/// own body, so the page and its menus are not redrawn by every tick.
-private struct BookSaveTile: View {
-    var state: () -> SaveState
-    var perform: (SaveText.Action) -> Void
-
-    var body: some View {
-        SaveButton(state: state(), style: .tile, kind: .book, perform: perform)
-    }
 }
 
 /// The cover like a printed book: 2:3, a small radius, a shadow; the title
@@ -93,21 +87,36 @@ struct BookDetailHeader: View {
         BookPageHeader(poster: book.card.poster, title: book.card.title, compact: compact) { info(alignment: $0) }
     }
 
+    /// «…»: saving to the device and the mark, as on a film's page.
+    private var more: some View {
+        Menu {
+            if !book.files.isEmpty {
+                SaveMenuItems(state: actions.saveState, perform: actions.onDevice)
+            }
+            Section {
+                Button(action: actions.onMark) {
+                    Label(BookText.markLabel(finished: finished), systemImage: finished ? "arrow.counterclockwise" : "checkmark.circle")
+                }
+            }
+        } label: {
+            Image(systemName: actions.saveState == .none ? "ellipsis" : SaveText.systemImage(actions.saveState)).iconGlyph()
+        }
+        .iconButtonStyle()
+        .tint(Tokens.Colors.label)
+        .menuIndicator(.hidden)
+        .accessibilityLabel(L10n.more)
+        .accessibilityValue(actions.saveState == .none ? "" : SaveText.phase(actions.saveState))
+        .accessibilityIdentifier("book-more")
+    }
+
     private func info(alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: Tokens.Spacing.s4) {
             PageTitleBlock(eyebrow: BookText.seriesLine(book), title: book.card.title, subtitle: book.authors.joined(separator: ", "),
                            lines: [BookText.metaLine(book)], alignment: alignment)
                            MetaLine(parts: [], badges: book.card.badges)
-            BookActions(primary: book.readFileId > 0 ? (BookText.primaryLabel(book), "book", actions.onRead) : nil,
-                        alignment: alignment,
-                        more: [.init(title: BookText.markLabel(finished: finished),
-                                     systemImage: finished ? "arrow.counterclockwise" : "checkmark.circle", action: actions.onMark)]) {
-                WantButton(want: book.want, action: actions.onWant)
-                if !book.files.isEmpty {
-                    BookSaveTile(state: actions.saveState, perform: actions.onDevice)
-                }
-            }
-            .disabled(busy || offline)
+            BookActions(primary: book.readFileId > 0 ? (BookText.primaryLabel(book), BookText.shortLabel(book), actions.onRead) : nil,
+                        want: book.want, onWant: actions.onWant) { more }
+                .disabled(busy || offline)
             if let problem {
                 Text(problem).font(Tokens.Typography.caption).foregroundStyle(Tokens.Colors.red)
                     .multilineTextAlignment(alignment == .center ? .center : .leading)
@@ -169,7 +178,7 @@ struct BookDetailView: View {
                                  actions: BookDetailActions(onRead: { model.perform(.read(bookId: b.card.id)) },
                                                             onWant: { Task { await toggleWant() } },
                                                             onMark: { Task { await toggleRead(b) } },
-                                                            saveState: { model.downloadCenter.state(for: DownloadRequest.book(b).key) },
+                                                            saveState: model.downloadCenter.phase(for: DownloadRequest.book(b).key),
                                                             onDevice: { model.saveAction($0, request: .book(b)) }),
                                  family: AnyView(FamilySection(family: family, model: model, title: b.card.title, kind: .book,
                                                                alignment: compact ? .center : .leading) { m in

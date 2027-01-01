@@ -50,9 +50,9 @@ final class OffersShotsUITests: XCTestCase {
         app.buttons["offer-other"].tap()
         sleep(1)
         shot("03-offer-ways")
-        // closed by a tap outside
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap()
-        sleep(1)
+        // closed by a tap outside, below the status bar (a tap on that one closes nothing)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+        XCTAssertTrue(app.buttons["offer-other"].waitForNonExistence(timeout: 5), "a tap outside closes the list")
 
         // a row picked by hand plays, and is the title's choice from now on
         app.buttons["item-ways"].tap()

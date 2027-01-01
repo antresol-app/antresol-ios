@@ -13,16 +13,6 @@ import VaultCore
                             assets: [asset], error: nil, localProgress: nil)
     }
 
-    /// A tile holds one short word for the unsaved state; every other state keeps its words.
-    @Test func theSaveTileSaysSave() {
-        #expect(SaveText.tile(.none) == L10n.save)
-        #expect(SaveText.tile(.none).count < L10n.saveToDevice.count)
-        for state: SaveState in [.done, .interrupted, .downloading(0.4)] {
-            #expect(SaveText.tile(state) == SaveText.status(state))
-        }
-        #expect(SaveText.menuLabel == L10n.saveToDevice)
-    }
-
     @Test func saveButtonStates() throws {
         let states: [SaveState] = [.none, .preparing(0.18), .downloading(0.42), .done, .interrupted, .failed(.noSpace)]
         let view = VStack(alignment: .leading, spacing: 12) {

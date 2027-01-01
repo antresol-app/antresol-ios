@@ -61,50 +61,35 @@ struct BookPageHeader<Info: View>: View {
     }
 }
 
-/// «Хочу прочитать» (an audiobook: «Хочу послушать»): a tile like the film
-/// page's «Хочу посмотреть», ✓ while in the list, with a light tap.
-struct WantButton: View {
+/// The actions of a book or comic page: the film page's row (`PlayRow`) — the pill, «+» («Хочу прочитать») and a
+/// last circle, «…» or the one action it would hold.
+struct BookActions<Last: View>: View {
+    /// `short`: the pill's words where the long ones do not fit on a line («Продолжить»).
+    var primary: (title: String, short: String, action: () -> Void)?
     var want: Bool
-    /// An audiobook: it is listened to.
-    var listen = false
-    var action: () -> Void
+    var wantDisabled = false
+    var onWant: () -> Void
+    @ViewBuilder var last: () -> Last
 
     var body: some View {
-        ActionTile(title: listen ? L10n.wantToListen : L10n.wantToRead, systemImage: want ? "checkmark" : "plus", action: action)
-            .tapFeedback()
-            .accessibilityAddTraits(want ? .isSelected : [])
-    }
-}
-
-/// The actions of a book, comic or audiobook page, laid out like the film
-/// page's ActionBar: the primary button (full width on a phone), then one
-/// row of tiles — want, save, and «Ещё» when there is more (a popover, as
-/// on the film page).
-struct BookActions<Tiles: View>: View {
-    var primary: (title: String, systemImage: String, action: () -> Void)?
-    var alignment: HorizontalAlignment
-    /// The rows of «Ещё»; none: no «Ещё» tile.
-    var more: [MenuList.Row] = []
-    @ViewBuilder var tiles: () -> Tiles
-
-    @State private var showMore = false
-
-    var body: some View {
-        VStack(alignment: alignment, spacing: Tokens.Spacing.s3) {
+        PlayRow {
             if let primary {
-                ActionButton(primary.title, systemImage: primary.systemImage, role: .primary, fill: true, action: primary.action)
-            }
-            ActionRow {
-                tiles()
-                if !more.isEmpty {
-                    ActionTile(title: L10n.more, systemImage: "ellipsis") { showMore = true }
-                        .popover(isPresented: $showMore) {
-                            MenuList(rows: more) { showMore = false }
-                                .presentationCompactAdaptation(.popover)
-                        }
+                ViewThatFits(in: .horizontal) {
+                    pill(primary.title, primary.action)
+                    pill(primary.short, primary.action).accessibilityLabel(primary.title)
                 }
             }
+        } circles: {
+            IconButton(systemImage: want ? "checkmark" : "plus", label: L10n.wantToRead, action: onWant)
+                .disabled(wantDisabled)
+                .tapFeedback()
+                .accessibilityAddTraits(want ? .isSelected : [])
+            last()
         }
         .frame(maxWidth: Tokens.Control.actionRowMaxWidth)
+    }
+
+    private func pill(_ title: String, _ action: @escaping () -> Void) -> some View {
+        ActionButton(title, systemImage: "book", role: .primary, fill: true, action: action)
     }
 }

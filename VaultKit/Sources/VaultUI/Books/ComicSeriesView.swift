@@ -150,13 +150,11 @@ struct ComicSeriesView: View {
         return VStack(alignment: alignment, spacing: Tokens.Spacing.s4) {
             PageTitleBlock(eyebrow: ComicSeriesText.eyebrow(b), title: b.card.title, subtitle: b.authors.joined(separator: ", "),
                            lines: [ComicSeriesText.meta(b)], alignment: alignment)
-            BookActions(primary: next.flatMap { n in label.map { ($0, "book", { model.perform(.read(bookId: n.volume.id)) }) } },
-                        alignment: alignment) {
-                WantButton(want: b.want, action: onWant)
-                    .disabled(busy || model.isOffline)
-                if !b.volumes.isEmpty {
-                    ItemSaveButton(model: model, request: .book(b), style: .tile)
-                }
+            BookActions(primary: next.flatMap { n in
+                            label.map { ($0, $0 == L10n.read ? $0 : L10n.resume, { model.perform(.read(bookId: n.volume.id)) }) }
+                        },
+                        want: b.want, wantDisabled: busy || model.isOffline, onWant: onWant) {
+                if !b.volumes.isEmpty { ItemSaveButton(model: model, request: .book(b)) }
             }
             if let problem {
                 Text(problem).font(Tokens.Typography.caption).foregroundStyle(Tokens.Colors.red)

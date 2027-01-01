@@ -137,10 +137,12 @@ struct ComponentsCatalogContent: View {
                         ActionButton(L10n.signIn, role: .accent, size: .compact) {}
                         ActionButton(L10n.retry, size: .compact) {}.disabled(true)
                     }
-                    ActionRow {
-                        ActionTile(title: L10n.wantToWatch, systemImage: "plus") {}
-                        SaveButton(state: .downloading(0.42), style: .tile, kind: .movie)
-                        ActionTile(title: L10n.more, systemImage: "ellipsis") {}
+                    // a title page's row: one line in the pill, or two; the circles are as tall
+                    PlayRow {
+                        ActionButton(L10n.watch, systemImage: "play.fill", role: .primary, fill: true) {}
+                    } circles: {
+                        IconButton(systemImage: "plus", label: L10n.wantToWatch) {}
+                        IconButton(systemImage: "ellipsis", label: L10n.more) {}
                     }
                     HStack(spacing: Tokens.Spacing.s2) {
                         ShuffleAllButton {}
@@ -474,6 +476,18 @@ struct ComponentsCatalogRows: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.s8) {
+            catalogGroup("A title's row and its offers (PlayRow, OfferListRow)") {
+                PlayRow {
+                    ActionButton(L10n.watch, systemImage: "play.fill", role: .primary, fill: true, detail: "4K Dolby Vision · Fixture") {}
+                } circles: {
+                    IconButton(systemImage: "chevron.down", label: L10n.waysMenu) {}
+                    IconButton(systemImage: "arrow.down.circle", label: L10n.saveToDevice) {}
+                }
+                // a title's offers as sources really name them: without a picture, without a voice-over, with neither
+                SurfaceGroup {
+                    ForEach(ComponentsCatalog.offers, id: \.ref) { OfferListRow(offer: $0, ticked: $0.ref == "1") {} }
+                }
+            }
             catalogGroup("Feature rows (DownloadRow, ActiveDownloadRow, RequestRow, WayRowView, HighlightRow)") {
                 VStack(spacing: 0) {
                     DownloadRow(entry: Self.saved, state: .done)
@@ -860,5 +874,16 @@ private struct QualitySheetSample: View {
                                   onSave: { _ in open = false }, onCancel: { open = false })
             }
     }
+}
+extension ComponentsCatalog {
+    /// Offers with the gaps real sources leave: whoever lists them leaves out the picture, the voice-over or both.
+    static let offers = [
+        RankedOffer(addonId: "a", label: "Online", way: "w", ref: "1", voice: VoiceWords.dubbed, voiceLang: "ru", dub: "dub"),
+        RankedOffer(addonId: "a", label: "Online", way: "w", ref: "2", voice: VoiceWords.voiceOver, voiceLang: "ru"),
+        RankedOffer(addonId: "a", label: "Online", way: "w", ref: "3", resolution: 720),
+        RankedOffer(addonId: "b", label: "Server", way: "w", ref: "4", resolution: 2160, start: "prepare", dv: true, dub: "multi"),
+        RankedOffer(addonId: "b", label: "Server", way: "w", ref: "5", resolution: 1080, start: "prepare", voice: "Fixture Studio"),
+        RankedOffer(addonId: "a", label: "Online", way: "w", ref: "6"),
+    ]
 }
 #endif

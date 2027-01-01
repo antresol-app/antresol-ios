@@ -849,3 +849,29 @@ struct OfferRulesTests {
         #expect(try APIClient.decoder.decode(OffersAnswer.self, from: Data("{}".utf8)) == OffersAnswer())
     }
 }
+
+/// A row's words are what a source really says: no hole for what it leaves out, and no word that names nobody.
+@MainActor
+@Suite struct OfferWordsTests {
+    private func offer(_ label: String = "Online", resolution: Int = 0, start: String = "now", hdr: Bool = false, voice: String = "",
+                       lang: String = "", dub: String = "") -> RankedOffer {
+        RankedOffer(addonId: "a", label: label, way: "w", ref: "r", resolution: resolution, start: start, hdr: hdr, voice: voice,
+                    voiceLang: lang, dub: dub)
+    }
+
+    @Test func aRowSaysOnlyWhatIsKnown() {
+        #expect(offer(resolution: 1080, hdr: true, voice: "North Wind").rowTitle == "1080p HDR · North Wind")
+        #expect(offer(voice: "North Wind").rowTitle == "North Wind")
+        #expect(offer(resolution: 720).rowTitle == "720p")
+        // nothing is known: where it comes from, said once
+        #expect(offer().rowTitle == "Online" && offer().sourceText.isEmpty)
+        #expect(offer(start: "prepare").sourceText == L10n.offerPrepare)
+    }
+
+    @Test func aWordThatNamesNobodyGivesWayToTheKindOrTheLanguage() {
+        #expect(offer(voice: "Дублированный", lang: "ru", dub: "dub").soundText == L10n.offerDubbed)
+        #expect(offer(voice: "Озвучка", lang: "ru").soundText == offer(lang: "ru").soundText && !offer(lang: "ru").soundText.isEmpty)
+        #expect(offer(voice: "Озвучка").soundText.isEmpty)
+        #expect(offer(voice: "Северный ветер 18+", lang: "ru").soundText == "Северный ветер 18+")
+    }
+}

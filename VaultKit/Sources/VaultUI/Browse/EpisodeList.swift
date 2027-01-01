@@ -268,8 +268,8 @@ struct SeasonSaveBar: View {
                                 cancelAll: { open = false; cancelAll() },
                                 setSmart: setSmart, audio: audio)
                 .presentationCompactAdaptation(.sheet)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
+                // as tall as its rows (the panel measures them), not a mostly empty half
+                .halfSheet()
         }
     }
 }
@@ -310,7 +310,8 @@ struct EpisodeList: View {
     @State private var picked: GuideView?
 
     /// Each row says whether the library has it once some episode is missing.
-    private var marks: Bool { EpisodeGuide.hasGaps(seasons) }
+    /// The library marks tell its episodes from the ones it lacks: with none of them in it there is nothing to tell.
+    private var marks: Bool { EpisodeGuide.hasGaps(seasons) && seasons.contains { $0.episodes.contains { $0.episode != nil } } }
 
     /// What the list shows: the grouping of the view, and the season on screen in it.
     private struct Shown {
@@ -458,12 +459,16 @@ struct EpisodeCarousel: View {
         }
     }
 
+    /// Some episode of the row has a story: every card keeps its room, so they are of one height.
+    private var stories: Bool { episodes.contains { $0.episode?.overview?.isEmpty == false } }
+
     private var row: some View {
         ScrollView(.horizontal) {
             LazyHStack(alignment: .top, spacing: Tokens.Card.episodeCardGap(regular: regular)) {
                 ForEach(episodes) { entry in
                     EpisodeCarouselCard(entry: entry, isNext: nextId != nil && entry.episode?.id == nextId, seriesArt: seriesArt,
                                         marks: marks, save: save, ways: ways, actions: actions, onPlay: onPlay)
+                        .environment(\.episodeStoryRoom, stories)
                         .containerRelativeFrame(.horizontal) { width, _ in
                             Tokens.Card.episodeCardWidth(in: width, regular: regular)
                         }

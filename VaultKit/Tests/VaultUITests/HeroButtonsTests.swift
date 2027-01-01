@@ -33,7 +33,7 @@ import Testing
 
     /// The regular and compact controls are not touched by the hero size.
     @Test func otherSizesKeepTheirOwnBoxes() {
-        #expect(ControlSize.regular.labelHeight == nil && ControlSize.compact.labelWidth == nil)
+        #expect(ControlSize.regular.labelHeight == Tokens.Control.iconGlyph && ControlSize.compact.labelWidth == nil)
         #expect(ControlSize.regular.glyphBox == Tokens.Control.iconGlyph)
         #expect(ControlSize.hero.glyphBox == Tokens.Control.heroLabelHeight)
     }

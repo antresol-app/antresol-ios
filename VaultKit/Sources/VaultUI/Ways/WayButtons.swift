@@ -42,8 +42,8 @@ struct WayBar {
 }
 
 /// The page's main button where the library has no file for the title:
-/// «Смотреть» runs the title's default way at once, and the chevron beside it
-/// (one split control, Apple Music's) opens a short menu — each way to watch
+/// «Смотреть» runs the title's default way at once, and the round chevron beside it
+/// opens a short menu — each way to watch
 /// with its few words, the default ticked, a pick making it the default and
 /// running it — then «Озвучка и качество…», the default way's own step-by-step
 /// choice. A long press on the main button opens the same menu.
@@ -63,22 +63,22 @@ struct WaySplitButton: View {
         if let current = bar.current {
             let busy = bar.busy == current.id || offers?.busy == true
             let waiting = bar.locked || bar.busy != nil || offers?.busy == true
-            GlassGroup(spacing: Tokens.Spacing.s1) {
-                HStack(spacing: Tokens.Spacing.s1) {
-                    ActionButton(title, systemImage: "play.fill", role: .primary, fill: fill, busy: busy,
-                                 detail: offers?.detail, detailGives: offers?.missingVoice ?? "",
-                                 busyWords: offers?.searching == true) { play(current) }
-                        .disabled(waiting)
-                        .contextMenu { items(current) }
-                        .accessibilityIdentifier("way-primary")
-                    chevron(current)
-                        .actionButtonStyle(.primary)
-                        // a press that only waits: a row can still be picked
-                        .disabled(bar.locked || bar.busy != nil || offers?.locked == true)
-                        .help(L10n.waysMenu)
-                        .accessibilityLabel(L10n.waysMenu)
-                        .accessibilityIdentifier("item-ways")
-                }
+            PlayRow {
+                ActionButton(title, systemImage: "play.fill", role: .primary, fill: fill, busy: busy,
+                             detail: offers?.detail, detailGives: offers?.missingVoice ?? "",
+                             busyWords: offers?.searching == true) { play(current) }
+                    .disabled(waiting)
+                    .contextMenu { items(current) }
+                    .accessibilityIdentifier("way-primary")
+            } circles: {
+                chevron(current)
+                    .iconButtonStyle()
+                    .tint(Tokens.Colors.label)
+                    // a press that only waits: a row can still be picked
+                    .disabled(bar.locked || bar.busy != nil || offers?.locked == true)
+                    .help(L10n.waysMenu)
+                    .accessibilityLabel(L10n.waysMenu)
+                    .accessibilityIdentifier("item-ways")
             }
         }
     }

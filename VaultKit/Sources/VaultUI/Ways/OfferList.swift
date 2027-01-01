@@ -5,7 +5,7 @@ import VaultCore
 /// unknown.
 extension RankedOffer {
     var soundText: String {
-        if !voice.isEmpty { return voice }
+        if !voice.isEmpty, !VoiceWords.sayNothing(voice) { return voice }
         if original { return L10n.offerOriginal }
         if !studio.isEmpty { return studio }
         switch dub {
@@ -19,9 +19,15 @@ extension RankedOffer {
         }
     }
 
-    /// The quiet end of a row: where it comes from, or that it has to be fetched first.
+    /// A row's words: «1080p HDR · Дубляж», of them what is known; where it comes from when nothing is.
+    var rowTitle: String {
+        let known = [quality, soundText].filter { !$0.isEmpty }.joined(separator: " · ")
+        return known.isEmpty ? label : known
+    }
+
+    /// The quiet end of a row: where it comes from, or that it has to be fetched first; "" when the row's words say it.
     var sourceText: String {
-        prepares ? L10n.offerPrepare : label
+        prepares ? L10n.offerPrepare : rowTitle == label ? "" : label
     }
 }
 
@@ -63,8 +69,7 @@ struct OfferList: View {
         VStack(alignment: .leading, spacing: 0) {
             if showsWays {
                 ForEach(ways.watch) { entry in
-                    MenuRow(title: entry.way.label, detail: entry.way.hint, checked: entry.id == current.id, tickSpace: true,
-                            wraps: true) {
+                    OfferMenuRow(title: entry.way.label, under: entry.way.hint, ticked: entry.id == current.id) {
                         then = {
                             offers.chose(way: entry.id)
                             ways.pick(entry)
@@ -84,20 +89,14 @@ struct OfferList: View {
         }
     }
 
-    /// «Озвучка и качество…»: today's choice by steps, of the way at once or after a pick among several.
-    @ViewBuilder private var last: some View {
-        if showsWays {
-            MenuRow(title: L10n.wayAudioQuality, systemImage: "list.bullet") { choose(current) }
-        } else {
-            MenuRow(title: L10n.wayAudioQuality, chevron: ways.watch.count > 1) {
-                if ways.watch.count > 1 {
-                    showsWays = true
-                } else {
-                    choose(current)
-                }
-            }
-            .accessibilityIdentifier("offer-other")
+    /// «Озвучка и качество…»: today's choice by steps, of the way at once or after a pick among several. It reads the
+    /// same on both pages of the list.
+    private var last: some View {
+        let opensWays = !showsWays && ways.watch.count > 1
+        return OfferMenuRow(title: L10n.wayAudioQuality, chevron: opensWays) {
+            if opensWays { showsWays = true } else { choose(current) }
         }
+        .accessibilityIdentifier("offer-other")
     }
 
     private func choose(_ entry: WayEntry) {
@@ -109,41 +108,63 @@ struct OfferList: View {
     }
 }
 
-/// One offer on one line: the tick, the picture, the sound and, quiet at the end, the source. Where it does not fit
-/// (a phone, long names) the source goes under the sound.
-private struct OfferListRow: View {
+/// One offer: what it is and, quiet at the end, where it comes from. The words are one text, so what a source does
+/// not say leaves no hole.
+struct OfferListRow: View {
     var offer: RankedOffer
     var ticked: Bool
     var action: () -> Void
 
     var body: some View {
+        OfferMenuRow(title: offer.rowTitle, end: offer.sourceText, ticked: ticked, action: action)
+            .accessibilityIdentifier("offer-row")
+    }
+}
+
+/// A row of the list, as a system menu draws its own: the tick's column first on every row, so all the words start at
+/// one line, then one line of words and a quiet end. Every row is as tall as the next: long words are cut, never
+/// wrapped. Only the accessibility text sizes put the end under the words.
+struct OfferMenuRow: View {
+    var title: String
+    var under: String?
+    var end = ""
+    var ticked = false
+    var chevron = false
+    var action: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let large = typeSize.isAccessibilitySize
         Button(action: action) {
-            HStack(spacing: Tokens.Spacing.s3) {
+            HStack(spacing: Tokens.Spacing.s2) {
                 Image(systemName: "checkmark")
                     .font(Tokens.Typography.body.weight(.semibold))
+                    .foregroundStyle(Tokens.Colors.accent)
                     .opacity(ticked ? 1 : 0)
+                    .frame(width: Tokens.Spacing.s5)
                     .accessibilityHidden(true)
-                Text(offer.quality)
-                    .font(Tokens.Typography.body)
-                    .lineLimit(2)
-                    .frame(width: Tokens.Control.offerQuality, alignment: .leading)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: Tokens.Spacing.s3) {
-                        sound.fixedSize()
-                        Spacer(minLength: Tokens.Spacing.s3)
-                        source.fixedSize()
-                    }
-                    VStack(alignment: .leading, spacing: Tokens.Spacing.s0_5) {
-                        sound
-                        source
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: Tokens.Spacing.s0_5) {
+                    Text(title).font(Tokens.Typography.body).lineLimit(large ? 3 : 1)
+                    if let under, !under.isEmpty { quiet(under) }
+                    if large, !end.isEmpty { quiet(end) }
+                }
+                // what it is matters more than where it comes from: the end is cut first
+                .layoutPriority(1)
+                Spacer(minLength: Tokens.Spacing.s2)
+                if !large, !end.isEmpty { quiet(end).frame(minWidth: Tokens.Control.offerEndMin, alignment: .trailing) }
+                if chevron {
+                    Image(systemName: "chevron.right")
+                        .font(Tokens.Typography.body.weight(.semibold))
+                        .foregroundStyle(Tokens.Colors.label3)
+                        .accessibilityHidden(true)
                 }
             }
             .foregroundStyle(Tokens.Colors.label)
             .multilineTextAlignment(.leading)
-            .padding(.horizontal, Tokens.Spacing.s4)
-            .padding(.vertical, Tokens.Spacing.s1)
+            .padding(.leading, Tokens.Spacing.s3)
+            .padding(.trailing, Tokens.Spacing.s4)
+            .padding(.vertical, under == nil && !large ? 0 : Tokens.Spacing.s1)
             .frame(maxWidth: .infinity, minHeight: Tokens.Control.minHit, alignment: .leading)
             .contentShape(Rectangle())
         }
@@ -151,15 +172,10 @@ private struct OfferListRow: View {
         .pointerHover(.highlight)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(ticked ? .isSelected : [])
-        .accessibilityIdentifier("offer-row")
     }
 
-    private var sound: some View {
-        Text(offer.soundText).font(Tokens.Typography.body).lineLimit(2)
-    }
-
-    private var source: some View {
-        Text(offer.sourceText)
+    private func quiet(_ text: String) -> some View {
+        Text(text)
             .font(Tokens.Typography.caption)
             .foregroundStyle(Tokens.Colors.label2)
             .lineLimit(1)

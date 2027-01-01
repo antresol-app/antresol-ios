@@ -41,6 +41,9 @@ struct EpisodeCard<Status: View, MenuItems: View>: View {
     @ViewBuilder var status: () -> Status
     @ViewBuilder var menu: () -> MenuItems
 
+    /// Off where no card of the row has a story (the guide of a title the library lacks has none).
+    @Environment(\.episodeStoryRoom) private var storyRoom
+
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: Tokens.Radius.largeCard, style: .continuous) }
 
     var body: some View {
@@ -76,12 +79,14 @@ struct EpisodeCard<Status: View, MenuItems: View>: View {
                     .font(Tokens.Typography.subsection)
                     .foregroundStyle(Tokens.Colors.onMedia)
                     .lineLimit(1)
-                // a space when there is no story: the three lines are kept all the same (an empty text keeps none)
-                Text(overview.flatMap { $0.isEmpty ? nil : $0 } ?? " ")
-                    .font(Tokens.Typography.meta)
-                    .foregroundStyle(Tokens.Colors.onMedia2)
-                    .lineLimit(Self.overviewLines, reservesSpace: true)
-                    .multilineTextAlignment(.leading)
+                if storyRoom {
+                    // a space when there is no story: the three lines are kept all the same (an empty text keeps none)
+                    Text(overview.flatMap { $0.isEmpty ? nil : $0 } ?? " ")
+                        .font(Tokens.Typography.meta)
+                        .foregroundStyle(Tokens.Colors.onMedia2)
+                        .lineLimit(Self.overviewLines, reservesSpace: true)
+                        .multilineTextAlignment(.leading)
+                }
             }
             .opacity(dim)
             // the words start over the still's faded bottom (the TV app)
@@ -178,6 +183,11 @@ struct EpisodeCard<Status: View, MenuItems: View>: View {
         .accessibilityLabel(menuLabel)
         .accessibilityIdentifier("episode-more")
     }
+}
+
+extension EnvironmentValues {
+    /// Whether an `EpisodeCard` keeps the three lines of a story: the row says it for all its cards.
+    @Entry var episodeStoryRoom = true
 }
 
 /// The short bar of an episode card's footer (the TV app's «▶ ▬── 37m»).

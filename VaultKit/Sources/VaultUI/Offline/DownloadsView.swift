@@ -95,7 +95,7 @@ struct DownloadsView: View {
             model.savedError = nil
             editing.end()
         }
-        .confirmationDialog(L10n.otherProfiles(L10n.fileSize(center.otherProfilesBytes)), isPresented: $confirmOthers) {
+        .alert(L10n.otherProfiles(L10n.fileSize(center.otherProfilesBytes)), isPresented: $confirmOthers) {
             Button(L10n.delete, role: .destructive) { model.removeOtherProfiles() }
             Button(L10n.cancel, role: .cancel) {}
         }
@@ -155,7 +155,8 @@ struct DownloadsView: View {
                 }
                 .tint(Tokens.Colors.red)
             }
-            .confirmationDialog(L10n.deleteDownloads(1), isPresented: presented($deleting, entry.key)) {
+            // an alert: a dialog of a row is a bubble over the rows above it, and does not say whose it is
+            .alert(entry.title, isPresented: presented($deleting, entry.key)) {
                 Button(L10n.deleteDownloads(1), role: .destructive) { perform(row, .remove) }
                 Button(L10n.cancel, role: .cancel) {}
             }
@@ -180,7 +181,7 @@ struct DownloadsView: View {
             }
         }
         .accessibilityAction(named: L10n.removeSeasonFromDevice) { deletingSeason = group.id }
-        .confirmationDialog(L10n.removeSeasonFromDevice, isPresented: presented($deletingSeason, group.id)) {
+        .alert(group.seriesTitle + " · " + L10n.seasonLabel(group.season), isPresented: presented($deletingSeason, group.id)) {
             Button(L10n.removeSeasonFromDevice, role: .destructive) {
                 center.removeSeason(seriesId: group.seriesId, season: group.season, episodes: group.rows.map(\.entry.key.id))
             }

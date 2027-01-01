@@ -179,11 +179,12 @@ struct AudiobookDetailView: View {
         let at = live.map { $0.playing ? AudiobookText.savedMs(b) : $0.positionMs } ?? AudiobookText.savedMs(b)
         let started = at > 0 && total > 0
         let icon = live?.playing == true ? "pause.fill" : (label == L10n.startOver ? "arrow.counterclockwise" : "play.fill")
-        return HStack(spacing: Tokens.Spacing.s3) {
+        return PlayRow {
             PlayProgressButton(title: started ? L10n.shortDuration(Double(total - at) / 1000) : label, systemImage: icon,
                                fraction: started ? Double(at) / Double(total) : nil, accessibilityLabel: label) {
                 listen(b, loaded: live != nil)
             }
+        } circles: {
             ItemSaveButton(model: model, request: .book(b), plainArrow: true)
         }
     }

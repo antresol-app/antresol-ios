@@ -32,6 +32,8 @@ import Testing
 /// - a worded «Закрыть» / «Назад» / «Готово» button — close, back and done
 ///   are icons (`SheetCloseButton`, `SheetBackButton`, `SheetConfirmButton`,
 ///   `IconButton`), other actions are `ActionButton`;
+/// - a `.confirmationDialog`: on a row it is a bubble over the rows above it
+///   that does not say what it asks about — use `.alert` with the thing's name;
 /// - a hand-made button: a `ButtonStyle` of its own, or interactive glass
 ///   drawn behind a label, instead of the system `.glass` /
 ///   `.glassProminent` styles (`ActionButton`, `IconButton`, `ChipButton`,
@@ -72,11 +74,17 @@ import Testing
         Rule(name: "pre-glass button style", pattern: #"\.buttonStyle\(\.(bordered|borderedProminent)\)"#),
         Rule(name: "hand-made button style", pattern: #":\s*(Primitive)?ButtonStyle\b"#),
         Rule(name: "hand-made glass button", pattern: #"interactive: *true|\.glassCircle\("#),
+        // since iOS 26 a dialog is a bubble at the view it is set on: on a row it covers the rows above and names nothing
+        Rule(name: "dialog bubble", pattern: #"\.confirmationDialog\("#),
         Rule(name: "one-off selector", pattern: #"\.pickerStyle\(\.segmented\)|\bChoiceChip\b|func segments\b|ChipButtonStyle\(selected"#),
     ]
 
     /// (file under VaultUI, or under the repo for `otherRoots`, rule) → why it may.
     static let allowList: [String: String] = [
+        // Each is set on the very button that asks, which stands alone.
+        "Music/PlaylistView.swift|dialog bubble": "the playlist's Delete",
+        "Components/CacheSection.swift|dialog bubble": "the cache's Clear",
+        "Offline/DownloadsView.swift|dialog bubble": "the selection bar's Delete (the rows ask by an alert)",
         // AVPlayerLayer is a CALayer: it takes a CGColor, not a SwiftUI style.
         "Player/PlayerLayerView.swift|literal colour": "AVPlayerLayer background (CGColor)",
         // A card's press scale and pointer lift: no system style draws a bare lockup.
@@ -215,6 +223,7 @@ import Testing
             ("literal frame branch", ".frame(maxWidth: wide ? 560 : .infinity)"),
             ("literal frame branch", ".frame(width: compact ? Tokens.Control.thumb : 60)"),
             ("literal named font size", ".custom(\"Georgia\", size: 17, relativeTo: .body)"),
+            ("dialog bubble", ".confirmationDialog(L10n.delete, isPresented: $asking) {"),
             ("one-off selector", "private func segments<T: Hashable>(_ values: [T]) -> some View {"),
         ]
         for (name, sample) in samples {

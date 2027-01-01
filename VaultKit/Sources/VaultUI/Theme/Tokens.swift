@@ -436,13 +436,17 @@ public enum Tokens {
         /// A circle button's glyph box (and the save ring); the tile's larger one.
         public static let iconGlyph: CGFloat = 22
         public static let iconGlyphLarge: CGFloat = 26
+        /// A page action's label of two lines («Смотреть» over what it starts): with the system regular glass
+        /// around it the pill is as tall as the large one-line pill and the circles beside it.
+        public static let twoLineLabelHeight: CGFloat = 38
         /// The reading width of text-heavy pages on iPad and Mac.
         public static let readableWidth: CGFloat = 960
         /// The widest a paragraph gets (a comfortable line length).
         public static let textWidth: CGFloat = 640
-        /// The list of a title's offers, and its picture column («4K Dolby Vision» on two lines).
+        /// The list of a title's offers.
         public static let offerListWidth: CGFloat = 520
-        public static let offerQuality: CGFloat = 88
+        /// What a long name leaves of the line for an offer's source.
+        public static let offerEndMin: CGFloat = 72
         /// The narrowest a popover menu gets.
         public static let menuWidth: CGFloat = 260
         /// A two-line row's space above and below its lines (a title over a detail, as iOS
@@ -486,6 +490,8 @@ public enum Tokens {
         /// box inside the system glass (`ControlSize.hero`) that makes them so.
         public static let heroLabelHeight: CGFloat = 34
         public static let heroLabelWidth: CGFloat = 136
+        /// The least a title page's pill needs beside its circles («Смотреть» with its icon, and a short second line).
+        public static let mainPillWidth: CGFloat = 148
         /// The widest a row of action buttons gets.
         public static let actionRowMaxWidth: CGFloat = 420
         /// The narrowest a sheet's content gets (a Mac sheet, an iPad form).

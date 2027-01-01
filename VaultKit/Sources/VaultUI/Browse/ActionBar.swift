@@ -201,10 +201,7 @@ struct ActionBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.s3) {
-            HStack(spacing: Tokens.Spacing.s3) {
-                main
-                buttons
-            }
+            row
             if let instead = activeWays?.offers?.instead {
                 InsteadButton(instead: instead, fill: fill) { instead.start() }
             }
@@ -260,8 +257,40 @@ struct ActionBar: View {
         }
     }
 
-    /// The round buttons beside the main one: «+» and «…».
-    @ViewBuilder private var buttons: some View {
+    /// The one thing an addon keeps of a title the library lacks («Скачать»): a button of its own, one tap away.
+    private var directKeep: WayEntry? {
+        guard !state.showsPlay, let keep = activeWays?.keep, keep.count == 1 else { return nil }
+        return keep.first
+    }
+
+    /// The row: «Скачать» is a circle of its own where there is room for it beside «…», else a row of that menu. A
+    /// menu is never there for one row only.
+    @ViewBuilder private var row: some View {
+        if let keep = directKeep, hasMore(without: keep), fill {
+            ViewThatFits(in: .horizontal) {
+                // the least the pill needs, whatever its second line says: the circles do not move when it changes
+                line(keep: keep, mainWidth: Tokens.Control.mainPillWidth)
+                line(keep: nil)
+            }
+        } else {
+            line(keep: directKeep)
+        }
+    }
+
+    private func line(keep: WayEntry?, mainWidth: CGFloat? = nil) -> some View {
+        PlayRow {
+            if let mainWidth {
+                main.frame(minWidth: 0, idealWidth: mainWidth + Tokens.Spacing.s3 + Tokens.Control.height, maxWidth: .infinity)
+            } else {
+                main
+            }
+        } circles: {
+            buttons(keep: keep)
+        }
+    }
+
+    /// The round buttons beside the main one: «+», «Скачать» and «…».
+    @ViewBuilder private func buttons(keep: WayEntry?) -> some View {
         if state.showsWatchlist {
             IconButton(systemImage: inWatchlist ? "checkmark" : "plus",
                        label: L10n.wantToWatch,
@@ -270,7 +299,36 @@ struct ActionBar: View {
                 .tapFeedback()
                 .accessibilityAddTraits(inWatchlist ? .isSelected : [])
         }
-        if showsMore { more }
+        if let keep, let ways = activeWays { keepButton(keep, ways) }
+        if hasMore(without: keep) { more(without: keep) }
+    }
+
+    /// «Скачать»: a tap opens its choice; under way, its progress, with «Отменить» behind it.
+    @ViewBuilder private func keepButton(_ entry: WayEntry, _ ways: WayBar) -> some View {
+        Group {
+            if let look = ways.look(entry), look.cancellable {
+                Menu { keepItem(entry, ways) } label: { keepGlyph(entry, ways) }
+                    .menuIndicator(.hidden)
+            } else {
+                Button { ways.tap(entry) } label: { keepGlyph(entry, ways) }
+                    .disabled(ways.locked || ways.busy != nil || ways.look(entry) != nil)
+            }
+        }
+        .iconButtonStyle()
+        .tint(Tokens.Colors.label)
+        .accessibilityLabel(entry.way.label)
+        .accessibilityValue(ways.look(entry)?.text ?? "")
+        .accessibilityIdentifier("way-keep")
+    }
+
+    @ViewBuilder private func keepGlyph(_ entry: WayEntry, _ ways: WayBar) -> some View {
+        if let fraction = ways.look(entry)?.fraction {
+            SaveIcon(state: .downloading(fraction))
+        } else if ways.look(entry) != nil || ways.busy == entry.id {
+            ProgressView().controlSize(.small).iconGlyph()
+        } else {
+            Image(systemName: WayIcon.systemImage(entry.way.icon, role: entry.way.role)).iconGlyph()
+        }
     }
 
     private func pill(_ title: String) -> some View {
@@ -285,27 +343,20 @@ struct ActionBar: View {
         return name.isEmpty ? L10n.trailer : name
     }
 
-    /// «…» has something: the library item's own rows, a trailer, a way.
-    private var showsMore: Bool {
-        state.showsMore || !Self.shownTrailers(trailers).isEmpty || activeWays != nil
+    /// «…» has something: the library item's own rows, a trailer, a way that has no button of its own (`keep` has).
+    private func hasMore(without keep: WayEntry?) -> Bool {
+        if state.showsMore || !Self.shownTrailers(trailers).isEmpty { return true }
+        guard let ways = activeWays else { return false }
+        return ways.keep.contains { $0.id != keep?.id } || (state.showsPlay && !ways.watch.isEmpty)
     }
 
     /// «…»: what is not worth a button of its own.
-    private var more: some View {
+    private func more(without keep: WayEntry?) -> some View {
         Menu {
             trailerItems
-            wayItems
+            wayItems(without: keep)
             if state.showsToDevice {
-                // saving needs the server; a saved copy can still be removed offline
-                Section {
-                    ForEach(SaveText.actions(saveState), id: \.self) { action in
-                        Button { onSaveAction(action) } label: { Label(action.title, systemImage: action.systemImage) }
-                            .disabled(state.offline && action != .remove && action != .cancel)
-                    }
-                } header: {
-                    // the state over its actions once a copy is under way
-                    if saveState != .none { Text(SaveText.phaseLine(saveState, applied: appliedQuality)) }
-                }
+                SaveMenuItems(state: saveState, applied: appliedQuality, offline: state.offline, perform: onSaveAction)
             }
             if state.showsMore {
                 Section {
@@ -317,7 +368,7 @@ struct ActionBar: View {
                 }
             }
         } label: {
-            moreGlyph
+            moreGlyph(without: keep)
         }
         .iconButtonStyle()
         // the TV app's menu icons are white, not the accent
@@ -347,40 +398,43 @@ struct ActionBar: View {
 
     /// The addons' ways: to watch (where the page plays itself; else they are the split
     /// button's) and to keep, a running transfer with its words and «Отменить».
-    @ViewBuilder private var wayItems: some View {
+    @ViewBuilder private func wayItems(without own: WayEntry?) -> some View {
         if let ways = activeWays {
             let waiting = ways.locked || ways.busy != nil
             if state.showsPlay, !ways.watch.isEmpty {
                 WayMenuItems(entries: ways.watch, choosing: ways.watch, run: ways.run)
                     .disabled(waiting)
             }
-            ForEach(ways.keep) { entry in
-                if let look = ways.look(entry) {
-                    Section(look.text ?? entry.way.label) {
-                        if look.cancellable {
-                            Button(role: .destructive) { ways.cancel(entry) } label: { Label(L10n.cancel, systemImage: "xmark") }
-                        }
-                    }
-                } else {
-                    Button { ways.tap(entry) } label: {
-                        Label(entry.way.label, systemImage: WayIcon.systemImage(entry.way.icon, role: entry.way.role))
-                    }
-                    .disabled(waiting)
-                    .accessibilityIdentifier("way-keep")
+            ForEach(ways.keep.filter { $0.id != own?.id }) { keepItem($0, ways) }
+        }
+    }
+
+    @ViewBuilder private func keepItem(_ entry: WayEntry, _ ways: WayBar) -> some View {
+        if let look = ways.look(entry) {
+            Section(look.text ?? entry.way.label) {
+                if look.cancellable {
+                    Button(role: .destructive) { ways.cancel(entry) } label: { Label(L10n.cancel, systemImage: "xmark") }
                 }
             }
+        } else {
+            Button { ways.tap(entry) } label: {
+                Label(entry.way.label, systemImage: WayIcon.systemImage(entry.way.icon, role: entry.way.role))
+            }
+            .disabled(ways.locked || ways.busy != nil)
+            .accessibilityIdentifier("way-keep")
         }
     }
 
     /// «…», or what is under way: a way's transfer, else the save's progress.
-    @ViewBuilder private var moreGlyph: some View {
-        if let ways = activeWays, let look = ways.keep.lazy.compactMap({ ways.look($0) }).first {
+    @ViewBuilder private func moreGlyph(without own: WayEntry?) -> some View {
+        let kept = activeWays?.keep.filter { $0.id != own?.id } ?? []
+        if let ways = activeWays, let look = kept.lazy.compactMap({ ways.look($0) }).first {
             if let fraction = look.fraction {
                 SaveIcon(state: .downloading(fraction))
             } else {
                 ProgressView().controlSize(.small).iconGlyph()
             }
-        } else if let ways = activeWays, let busy = ways.busy, ways.keep.contains(where: { $0.id == busy }) {
+        } else if let ways = activeWays, let busy = ways.busy, kept.contains(where: { $0.id == busy }) {
             ProgressView().controlSize(.small).iconGlyph()
         } else {
             Image(systemName: saveSymbol).iconGlyph()
@@ -410,34 +464,5 @@ private struct LabelWidth: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
-    }
-}
-
-/// The rows of a small menu (the «Ещё» popover).
-struct MenuList: View {
-    struct Row: Identifiable {
-        var id: String { title }
-        var title: String
-        var systemImage: String
-        var disabled = false
-        var action: () -> Void
-    }
-
-    var rows: [Row]
-    var dismiss: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(rows) { row in
-                MenuRow(title: row.title, systemImage: row.systemImage) {
-                    dismiss()
-                    row.action()
-                }
-                .disabled(row.disabled)
-                .opacity(row.disabled ? Tokens.Opacity.disabled : 1)
-            }
-        }
-        .padding(.vertical, Tokens.Spacing.s2)
-        .frame(minWidth: Tokens.Control.menuWidth)
     }
 }

@@ -41,12 +41,6 @@ enum SaveText {
         Int((min(max(fraction, 0), 1) * 100).rounded(.down))
     }
 
-    /// The tile's words: the whole phrase does not fit beside two more tiles («Сохранить на устройс…»), so an
-    /// unsaved one says «Сохранить»; VoiceOver keeps the phrase (`menuLabel`).
-    static func tile(_ state: SaveState) -> String {
-        state == .none ? L10n.save : status(state)
-    }
-
     static func status(_ state: SaveState) -> String {
         switch state {
         case .none: L10n.saveToDevice
@@ -150,8 +144,6 @@ enum SaveText {
 /// сохранение», «Удалить с устройства», «Повторить»).
 struct SaveButton: View {
     enum Style {
-        /// The item page's square tile.
-        case tile
         /// The round glass button next to «Слушать» / «Читать».
         case icon
         /// A capsule with the status text (the snapshot and narrow rows).
@@ -204,11 +196,6 @@ struct SaveButton: View {
 
     @ViewBuilder private var styled: some View {
         switch style {
-        case .tile:
-            Button(action: tap) {
-                TileLabel(title: SaveText.tile(state)) { SaveIcon(state: state, large: true) }
-            }
-            .tileButtonStyle()
         case .icon:
             Button(action: tap) {
                 if plainArrow && state == .none {
@@ -294,6 +281,27 @@ struct SaveIcon: View {
         case .done: Tokens.Colors.green
         case .failed: Tokens.Colors.orange
         default: Tokens.Colors.label
+        }
+    }
+}
+
+/// «На это устройство» as rows of a page's «…»: the actions, under the state once a copy is under way. It is given
+/// the phase (no progress): a menu is rebuilt by every change of what it reads.
+struct SaveMenuItems: View {
+    var state: SaveState
+    var applied: QualityInfo?
+    var offline = false
+    var perform: (SaveText.Action) -> Void
+
+    var body: some View {
+        Section {
+            ForEach(SaveText.actions(state), id: \.self) { action in
+                Button { perform(action) } label: { Label(action.title, systemImage: action.systemImage) }
+                    // saving needs the server; a saved copy can still be removed offline
+                    .disabled(offline && action != .remove && action != .cancel)
+            }
+        } header: {
+            if state != .none { Text(SaveText.phaseLine(state, applied: applied)) }
         }
     }
 }
