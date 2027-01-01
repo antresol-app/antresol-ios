@@ -26,17 +26,21 @@ enum EpisodeText {
         }
     }
 
-    /// A guide row's title: the library episode's own, else the guide's name. «Серия N» for an
+    /// A guide row's title: the library episode's own, else (one not matched yet is «Серия N») the guide's name. «Серия N» for an
     /// episode with no name counts as the row does (the anime's own numbers in its season).
     static func title(_ g: GuideEpisode) -> String {
-        if let numbering = g.numbering { return title(g.episode?.title ?? g.name, number: numbering.number) }
-        return g.episode.map(title) ?? title(g.name, number: g.number)
+        let own = g.episode?.title ?? ""
+        let name = isUnnamed(own) ? g.name : own
+        return title(name, number: g.numbering?.number ?? g.episode?.episodeNo ?? g.number)
     }
 
     static func title(_ name: String, number: Int) -> String {
+        isUnnamed(name) ? L10n.episodeNumber(number) : name.trimmingCharacters(in: .whitespaces)
+    }
+
+    private static func isUnnamed(_ name: String) -> Bool {
         let t = name.trimmingCharacters(in: .whitespaces)
-        if t.isEmpty || isNumberOnly(t) { return L10n.episodeNumber(number) }
-        return t
+        return t.isEmpty || isNumberOnly(t)
     }
 
     /// "Episode 3" or the Russian «Серия 3» (any case).
@@ -59,43 +63,22 @@ enum EpisodeText {
         return nil
     }
 
-    /// «В медиатеке» / «Нет в медиатеке»: nil when the list has no gaps (or the
-    /// episode is still to air: its date says so).
-    static func mark(_ entry: GuideEpisode, marks: Bool) -> String? {
-        guard marks else { return nil }
-        switch entry.state {
-        case .inLibrary: return L10n.inLibrary
-        case .missing: return L10n.notInLibrary
-        case .upcoming: return nil
-        }
-    }
-
     /// «Выйдет 20 ноября» of an episode still to air.
     static func airs(_ entry: GuideEpisode) -> String? {
         guard entry.state == .upcoming, let date = EpisodeGuide.date(entry.airDate) else { return nil }
         return L10n.airs(date)
     }
 
-    /// An episode's status words: when it airs, else its length (or the air
-    /// date of one the library has no length for) and the library mark.
-    static func status(_ entry: GuideEpisode, marks: Bool) -> String {
-        if let airs = airs(entry) { return airs }
-        var parts: [String] = []
-        if let ms = entry.episode?.durationMs, !L10n.humanMinutes(Double(ms) / 60000).isEmpty {
-            parts.append(L10n.humanMinutes(Double(ms) / 60000))
-        } else if let date = EpisodeGuide.date(entry.airDate) {
-            parts.append(Formatters.date(template: "dMMMy").string(from: date))
-        }
-        if let mark = mark(entry, marks: marks) { parts.append(mark) }
-        return parts.joined(separator: " · ")
+    /// A tile's picture: the library episode's own, else the guide's still
+    /// (what an episode the library lacks, or has not matched yet, has), else a frame of its video, else nothing.
+    static func still(_ entry: GuideEpisode, series: Card?) -> String? {
+        let own = entry.episode.flatMap { still($0, series: series) }
+        if let own, !isFrame(own) { return own }
+        return entry.still.isEmpty ? own : entry.still
     }
 
-    /// A tile's picture: the library episode's own, else the guide's still
-    /// (what an episode the library lacks, or has not matched yet, has), else nothing.
-    static func still(_ entry: GuideEpisode, series: Card?) -> String? {
-        if let e = entry.episode, let own = still(e, series: series) { return own }
-        return entry.still.isEmpty ? nil : entry.still
-    }
+    /// The server's frame of the episode's video, what it has when the episode has no still.
+    private static func isFrame(_ ref: String) -> Bool { ref.contains("/api/images/frame/") }
 }
 
 /// «На это устройство» on the episode tiles of a series page.
@@ -310,8 +293,6 @@ struct EpisodeList: View {
     @State private var picked: GuideView?
 
     /// Each row says whether the library has it once some episode is missing.
-    /// The library marks tell its episodes from the ones it lacks: with none of them in it there is nothing to tell.
-    private var marks: Bool { EpisodeGuide.hasGaps(seasons) && seasons.contains { $0.episodes.contains { $0.episode != nil } } }
 
     /// What the list shows: the grouping of the view, and the season on screen in it.
     private struct Shown {
@@ -361,7 +342,7 @@ struct EpisodeList: View {
                     }
                 }
                 .padding(.horizontal, Tokens.Spacing.gutter)
-                EpisodeCarousel(episodes: current.episodes, nextId: nextId, seriesArt: seriesArt, marks: marks, save: save,
+                EpisodeCarousel(episodes: current.episodes, nextId: nextId, seriesArt: seriesArt, save: save,
                                 ways: ways, actions: menuActions, onPlay: onPlay)
                     // each season (and «Вид») is a row of its own, with its own place
                     .id(current.id)
@@ -428,7 +409,6 @@ struct EpisodeCarousel: View {
     var episodes: [GuideEpisode]
     var nextId: Int64?
     var seriesArt: Card?
-    var marks = false
     var save: EpisodeSave?
     var ways: EpisodeWays?
     var actions = EpisodeMenuActions()
@@ -467,7 +447,7 @@ struct EpisodeCarousel: View {
             LazyHStack(alignment: .top, spacing: Tokens.Card.episodeCardGap(regular: regular)) {
                 ForEach(episodes) { entry in
                     EpisodeCarouselCard(entry: entry, isNext: nextId != nil && entry.episode?.id == nextId, seriesArt: seriesArt,
-                                        marks: marks, save: save, ways: ways, actions: actions, onPlay: onPlay)
+                                        save: save, ways: ways, actions: actions, onPlay: onPlay)
                         .environment(\.episodeStoryRoom, stories)
                         .containerRelativeFrame(.horizontal) { width, _ in
                             Tokens.Card.episodeCardWidth(in: width, regular: regular)
@@ -489,7 +469,6 @@ struct EpisodeCarouselCard: View {
     var entry: GuideEpisode
     var isNext: Bool
     var seriesArt: Card?
-    var marks = false
     var save: EpisodeSave?
     var ways: EpisodeWays?
     var actions = EpisodeMenuActions()
@@ -504,17 +483,18 @@ struct EpisodeCarouselCard: View {
         return nil
     }
 
-    /// The footer's words: the time left of one under way, else its length, else
-    /// what the row's status line says (when it airs, the library mark).
-    static func footer(_ entry: GuideEpisode, marks: Bool) -> String {
+    /// The footer's words, one thing and no more (the line is short): the time left of one under way, else its
+    /// length, else when it airs or aired; of one nothing can play, that the library lacks it.
+    static func footer(_ entry: GuideEpisode, playable: Bool) -> String {
         if let ep = entry.episode, let ms = ep.durationMs, ms > 0 {
             let p = ep.progress
             let minutes = Double(ms) / 60000 * (p > 0 && p < 1 && !ep.watched ? 1 - p : 1)
             let text = L10n.humanMinutes(max(minutes, 1))
             if !text.isEmpty { return text }
         }
-        let status = EpisodeText.status(entry, marks: marks)
-        return status.isEmpty ? L10n.watch : status
+        if let airs = EpisodeText.airs(entry) { return airs }
+        if !playable { return L10n.notInLibrary }
+        return EpisodeGuide.date(entry.airDate).map { Formatters.date(template: "dMMMy").string(from: $0) } ?? L10n.watch
     }
 
     /// ▶ for one to play, ↻ for a watched one, none for one nothing can play yet.
@@ -544,11 +524,11 @@ struct EpisodeCarouselCard: View {
     var body: some View {
         let progress = episode.map(\.progress).flatMap { $0 > 0 && $0 < 1 ? $0 : nil }
         EpisodeCard(still: EpisodeText.still(entry, series: seriesArt), number: entry.shownNumber,
-                    caption: L10n.episodeNumber(entry.shownNumber).uppercased(with: L10n.locale),
+                    caption: named == nil ? "" : L10n.episodeNumber(entry.shownNumber).uppercased(with: L10n.locale),
                     captionNote: entry.tmdbNumber.map { "· \($0)" },
                     title: title, overview: episode?.overview, badges: badges,
                     progress: entry.watched ? nil : progress,
-                    footer: Self.footer(entry, marks: marks),
+                    footer: Self.footer(entry, playable: primary != nil),
                     footerSymbol: Self.footerSymbol(entry, playable: primary != nil),
                     watched: entry.watched, dim: dim,
                     accessibilityLabel: accessibility,
@@ -624,7 +604,7 @@ struct EpisodeCarouselCard: View {
         let base = entry.playable
             ? L10n.episodeAria(entry.shownNumber, title: named, watched: entry.watched)
             : L10n.episodeAbsentAria(entry.shownNumber, title: named, mark: EpisodeText.airs(entry) ?? L10n.notInLibrary)
-        let footer = Self.footer(entry, marks: marks)
+        let footer = Self.footer(entry, playable: true)
         return [base, entry.isNew ? L10n.newEpisode.lowercased(with: L10n.locale) : nil, entry.playable ? footer : nil]
             .compactMap { $0 }.joined(separator: ", ")
     }

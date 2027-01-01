@@ -96,7 +96,6 @@ private func client(_ handler: @escaping @Sendable (Stub.Seen) -> Stub.Outcome) 
         #expect(!s1[3].playable)
         #expect(!s1[4].playable && s1[4].airDate == "2026-11-21")
         #expect(seasons[1].episodes.map(\.state) == [.inLibrary])
-        #expect(EpisodeGuide.hasGaps(seasons))
     }
 
     @Test func upcomingDependsOnToday() throws {
@@ -109,7 +108,6 @@ private func client(_ handler: @escaping @Sendable (Stub.Seen) -> Stub.Outcome) 
         #expect(plain.map(\.number) == [1, 0])
         #expect(plain[0].episodes.map(\.state) == [.inLibrary, .inLibrary])
         #expect(plain[0].episodes.map(\.itemId) == [11, 12])
-        #expect(!EpisodeGuide.hasGaps(plain))
         #expect(EpisodeGuide.seasons(guide: nil, library: library, today: "2026-11-14") == plain)
         #expect(EpisodeGuide.seasons(guide: TitleEpisodes(episodes: []), library: library, today: "2026-11-14") == plain)
     }

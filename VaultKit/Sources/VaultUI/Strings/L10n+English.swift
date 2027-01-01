@@ -46,7 +46,6 @@ nonisolated extension L10n {
         "Одноголосый": "Single voice",
         "нужно подготовить": "needs preparing",
         "Включить онлайн": "Play online",
-        "Ищем лучший вариант…": "Finding the best source…",
         "Ничего не нашлось": "Nothing found",
         "Открыть": "Open",
         "Озвучка и источник…": "Audio & Source…",

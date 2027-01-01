@@ -436,17 +436,10 @@ public enum Tokens {
         /// A circle button's glyph box (and the save ring); the tile's larger one.
         public static let iconGlyph: CGFloat = 22
         public static let iconGlyphLarge: CGFloat = 26
-        /// A page action's label of two lines («Смотреть» over what it starts): with the system regular glass
-        /// around it the pill is as tall as the large one-line pill and the circles beside it.
-        public static let twoLineLabelHeight: CGFloat = 38
         /// The reading width of text-heavy pages on iPad and Mac.
         public static let readableWidth: CGFloat = 960
         /// The widest a paragraph gets (a comfortable line length).
         public static let textWidth: CGFloat = 640
-        /// The list of a title's offers.
-        public static let offerListWidth: CGFloat = 520
-        /// What a long name leaves of the line for an offer's source.
-        public static let offerEndMin: CGFloat = 72
         /// The narrowest a popover menu gets.
         public static let menuWidth: CGFloat = 260
         /// A two-line row's space above and below its lines (a title over a detail, as iOS
@@ -777,8 +770,6 @@ public enum Tokens {
         public static let quietGlyph = 0.75
         /// A disabled control.
         public static let disabled = 0.45
-        /// The small second line inside a button, against its words.
-        public static let buttonDetail = 0.65
         /// A pressed glass button.
         public static let pressed = 0.7
         /// A programme that is over, in the guide.

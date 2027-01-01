@@ -15,7 +15,7 @@ struct EpisodeCard<Status: View, MenuItems: View>: View {
     var still: String?
     /// The episode's number: the still's stand-in when it has none.
     var number: Int
-    /// «СЕРИЯ 2».
+    /// «СЕРИЯ 2»; "" where the title is that already.
     var caption: String
     /// Quieter, right after the caption: «· 53», TMDB's number of an anime's episode.
     var captionNote: String?
@@ -62,9 +62,11 @@ struct EpisodeCard<Status: View, MenuItems: View>: View {
             VStack(alignment: .leading, spacing: Tokens.Spacing.s1) {
                 HStack(spacing: Tokens.Spacing.s2) {
                     HStack(spacing: Tokens.Spacing.s1) {
-                        Text(caption)
-                            .font(Tokens.Typography.eyebrow)
-                            .foregroundStyle(Tokens.Colors.onMedia2)
+                        if !caption.isEmpty {
+                            Text(caption)
+                                .font(Tokens.Typography.eyebrow)
+                                .foregroundStyle(Tokens.Colors.onMedia2)
+                        }
                         if let captionNote {
                             Text(captionNote)
                                 .font(Tokens.Typography.eyebrow)
@@ -73,7 +75,7 @@ struct EpisodeCard<Status: View, MenuItems: View>: View {
                     }
                     ForEach(badges.indices, id: \.self) { i in Badge(badges[i].0, style: badges[i].1) }
                     // a card without a badge is as tall as one with it
-                    if badges.isEmpty { Badge(caption, style: .filled).hidden().accessibilityHidden(true) }
+                    if badges.isEmpty { Badge("0", style: .filled).hidden().accessibilityHidden(true) }
                 }
                 Text(title)
                     .font(Tokens.Typography.subsection)

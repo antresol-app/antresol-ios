@@ -62,8 +62,8 @@ extension View {
     /// A capsule text button: `.glassProminent` for the primary (white) and
     /// accent roles, `.glass` for the rest.
     /// `tight`: the glass of the smaller control around a taller label (two lines in a page action's height).
-    func actionButtonStyle(_ role: ActionRole = .secondary, size: ControlSize = .regular, tight: Bool = false) -> some View {
-        modifier(ActionStyle(role: role, size: size, tight: tight))
+    func actionButtonStyle(_ role: ActionRole = .secondary, size: ControlSize = .regular) -> some View {
+        modifier(ActionStyle(role: role, size: size))
     }
 
     /// A circle icon button on glass. `glassTint` colours the glass (the
@@ -138,7 +138,6 @@ extension View {
 private struct ActionStyle: ViewModifier {
     var role: ActionRole
     var size: ControlSize
-    var tight = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     func body(content: Content) -> some View {
@@ -157,7 +156,7 @@ private struct ActionStyle: ViewModifier {
             // one prominent action per view (HIG); white with a black label, as in the TV app
             text
                 .foregroundStyle(role == .primary ? Tokens.Colors.labelInverse : role == .accent ? Tokens.Colors.onMedia : Tokens.Colors.label)
-                .modifier(SystemGlassButton(shape: .capsule, size: tight ? .regular : size.system,
+                .modifier(SystemGlassButton(shape: .capsule, size: size.system,
                                             prominent: role == .primary ? Tokens.Colors.label : role == .accent ? Tokens.Colors.accent : nil))
         }
     }
@@ -254,22 +253,10 @@ struct ActionButton: View {
     var size: ControlSize = .regular
     var fill = false
     var busy = false
-    /// A small second line under the words (what «Смотреть» starts). "": no words, but the line's room is kept;
-    /// nil: one line.
-    var detail: String?
-    /// A part of `detail` that may be long (a voice name): when the line does not fit, what follows it takes a
-    /// line of its own and this part gives way in its middle; "": one line, cut at its end.
-    var detailGives = ""
-    /// While busy, the words stay (the second line says what is waited for) and the spinner takes the icon's place.
-    var busyWords = false
     var action: () -> Void
 
     init(_ title: String, systemImage: String? = nil, role: ActionRole = .secondary, size: ControlSize = .regular,
-         fill: Bool = false, busy: Bool = false, detail: String? = nil, detailGives: String = "",
-         busyWords: Bool = false, action: @escaping () -> Void) {
-        self.detail = detail
-        self.detailGives = detailGives
-        self.busyWords = busyWords
+         fill: Bool = false, busy: Bool = false, action: @escaping () -> Void) {
         self.title = title
         self.systemImage = systemImage
         self.role = role
@@ -282,69 +269,17 @@ struct ActionButton: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                Label { words } icon: {
-                    if busy && busyWords {
-                        ProgressView().controlSize(.small)
-                    } else if let systemImage {
-                        Image(systemName: systemImage)
-                    }
-                }
-                .opacity(busy && !busyWords ? 0 : 1)
-                if busy && !busyWords { ProgressView().controlSize(.small) }
+                Label { Text(title) } icon: { if let systemImage { Image(systemName: systemImage) } }
+                    .opacity(busy ? 0 : 1)
+                if busy { ProgressView().controlSize(.small) }
             }
-            .frame(minWidth: size.labelWidth, minHeight: twoLines ? Tokens.Control.twoLineLabelHeight : size.labelHeight)
+            .frame(minWidth: size.labelWidth, minHeight: size.labelHeight)
             // stretch to the offered width (a phone's full-width «Смотреть», equal halves in a row)
             .frame(maxWidth: fill ? .infinity : nil)
         }
-        // two lines stand in the smaller glass padding: the pill stays as tall as a one-line one
-        .actionButtonStyle(role, size: size, tight: twoLines)
+        .actionButtonStyle(role, size: size)
         .disabled(busy)
         .accessibilityLabel(title)
-        .accessibilityValue(detail ?? "")
-    }
-
-    private var twoLines: Bool { detail != nil && size == .regular }
-
-    @ViewBuilder private var words: some View {
-        if let detail {
-            ZStack(alignment: .leading) {
-                // the room of two lines, so nothing moves when the second one comes
-                lines(detail.isEmpty ? " " : detail).hidden()
-                if detail.isEmpty { Text(title) } else { lines(detail) }
-            }
-        } else {
-            Text(title)
-        }
-    }
-
-    private func lines(_ detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title).lineLimit(1)
-            second(detail)
-                .font(Tokens.Typography.small)
-                .opacity(Tokens.Opacity.buttonDetail)
-                .lineLimit(1)
-        }
-    }
-
-    @ViewBuilder private func second(_ detail: String) -> some View {
-        if !detailGives.isEmpty, let at = detail.range(of: detailGives) {
-            let rest = detail[at.upperBound...]
-            let cut = rest.range(of: " · ")
-            ViewThatFits(in: .horizontal) {
-                Text(detail)
-                VStack(spacing: 0) {
-                    HStack(spacing: 0) {
-                        Text(detail[..<at.lowerBound])
-                        Text(detailGives).truncationMode(.middle).layoutPriority(-1)
-                        Text(rest[..<(cut?.lowerBound ?? rest.endIndex)])
-                    }
-                    if let cut { Text(rest[cut.upperBound...]).truncationMode(.tail) }
-                }
-            }
-        } else {
-            Text(detail).truncationMode(.tail)
-        }
     }
 }
 

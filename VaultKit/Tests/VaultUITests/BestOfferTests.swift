@@ -367,13 +367,13 @@ struct BestOfferTests {
         #expect(world.todays == 0)
     }
 
-    @Test func theHabitualVoiceThatIsNotOfferedIsSaidBeforeTheOneThatPlays() async {
+    @Test func theHabitualVoiceThatIsNotOfferedIsSaid() async {
         let world = OfferWorld()
         world.answers = [OffersAnswer(offers: [offer("a", resolution: 2160, voice: "Dub"), offer("b", voice: "B"), offer("c", voice: "B")],
                                       habit: VoiceHabit(voice: "Mine", here: false))]
         let model = world.model()
         await world.clock.advance(1)
-        #expect(model.detail == "4K · \(L10n.offerNoHabit("Mine")) · Dub")
+        #expect(model.missingVoice == "Mine")
         // a row picked by hand goes with the voices there were
         model.pick(model.rows[1])
         await world.clock.settle()
@@ -387,7 +387,7 @@ struct BestOfferTests {
         let model = world.model()
         await world.clock.advance(1)
         #expect(model.shown == nil)
-        #expect(model.detail == L10n.offerNoHabit("Mine"))
+        #expect(model.missingVoice == "Mine")
     }
 
     @Test func streamsThatFailWaitForTheNextOne() async {
@@ -487,7 +487,6 @@ struct BestOfferTests {
         #expect(model.waiting && !model.searching)
         await world.clock.advance(1)
         #expect(model.searching)
-        #expect(model.detail == L10n.offerSearching)
         #expect(world.runs.isEmpty && world.todays == 0)
         await world.clock.advance(6)
         #expect(world.runs.map(\.ref) == ["stream"])
@@ -636,7 +635,7 @@ struct BestOfferTests {
         world.answers = [OffersAnswer(offers: [offer("a")], habit: VoiceHabit(voice: "Dub", here: true))]
         let model = world.model()
         await world.clock.advance(1)
-        #expect(model.detail == "1080p · Dub")
+        #expect(model.shown?.offer.rowTitle == "1080p · Dub")
     }
 
     @Test func anErrorTheWholeAppAnswersTriesNothingElse() async {
@@ -735,13 +734,6 @@ struct OfferRulesTests {
         #expect(OfferRules.list(rows).map(\.offer.ref) == ["a", "b"])
         let many = OfferRules.rows((0..<9).map { offer("r\($0)", voice: "v\($0)") }, ways: ways)
         #expect(OfferRules.list(many).count == 6)
-    }
-
-    @Test func newRowsAreAddedBelowAndNeverReorder() {
-        let first = OfferRules.rows([offer("a", resolution: 720), offer("b", resolution: 480)], ways: ways)
-        let later = OfferRules.rows(
-            [offer("c", resolution: 2160), offer("b2", resolution: 480), offer("a", resolution: 720)], ways: ways)
-        #expect(OfferRules.addBelow(first, later).map(\.offer.ref) == ["a", "b2", "c"])
     }
 
     @Test func theChosenRowIsFoundByPictureThenBySound() {

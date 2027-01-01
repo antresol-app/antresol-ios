@@ -1175,8 +1175,6 @@ public nonisolated enum L10n {
     public static var offerSingleVoice: String { tr("Одноголосый") }
     /// A row the server has to fetch first.
     public static var offerPrepare: String { tr("нужно подготовить") }
-    /// A press that waits on for a stream to come.
-    public static var offerSearching: String { tr("Ищем лучший вариант…") }
     /// Beside a start that has to gather first: a stream instead.
     public static var offerPlayOnline: String { tr("Включить онлайн") }
     /// The series' habitual voice is in none of the offers.

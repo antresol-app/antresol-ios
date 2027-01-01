@@ -38,25 +38,28 @@ final class OffersShotsUITests: XCTestCase {
         openTitle(app, "Sample Film")
         let play = app.buttons["way-primary"]
         XCTAssertTrue(play.waitForExistence(timeout: 30), "no way button: \(app.debugDescription)")
-        XCTAssertTrue(waitForValue(play, contains: "4K Dolby Vision"), "no offer under the button: \(String(describing: play.value))")
+        // the offers are asked for a moment after the page opens
+        sleep(4)
         shot("01-title-offer")
 
         app.buttons["item-ways"].tap()
-        let rows = app.buttons.matching(identifier: "offer-row")
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10), "the list did not open: \(app.debugDescription)")
+        // the system's menu keeps no identifier of ours: its rows by place, the last is the choice by steps
+        let rows = app.collectionViews.cells.buttons
+        let other = rows.matching(NSPredicate(format: "label IN %@", ["Audio & Quality", "Озвучка и качество"])).firstMatch
+        XCTAssertTrue(other.waitForExistence(timeout: 10), "the menu did not open: \(app.debugDescription)")
         sleep(1)
-        XCTAssertEqual(rows.count, 6, "six offers")
+        XCTAssertEqual(rows.count, 7, "six offers and the choice by steps")
         shot("02-offer-list")
-        app.buttons["offer-other"].tap()
+        other.tap()
         sleep(1)
         shot("03-offer-ways")
-        // closed by a tap outside, below the status bar (a tap on that one closes nothing)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
-        XCTAssertTrue(app.buttons["offer-other"].waitForNonExistence(timeout: 5), "a tap outside closes the list")
+        // closed by a tap beside the menu (one on the list behind the inner menu closes that one only)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.35)).tap()
+        XCTAssertTrue(other.waitForNonExistence(timeout: 5), "a tap outside closes the menu")
 
         // a row picked by hand plays, and is the title's choice from now on
         app.buttons["item-ways"].tap()
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(other.waitForExistence(timeout: 10))
         rows.element(boundBy: 1).tap()
         sleep(6)
         shot("04-playing")
@@ -83,14 +86,6 @@ final class OffersShotsUITests: XCTestCase {
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 30), "no «\(title)»: \(app.debugDescription)")
         card.tap()
-    }
-
-    private func waitForValue(_ element: XCUIElement, contains text: String) -> Bool {
-        for _ in 0..<40 {
-            if (element.value as? String)?.contains(text) == true { return true }
-            usleep(500_000)
-        }
-        return false
     }
 
     private func shot(_ name: String) {

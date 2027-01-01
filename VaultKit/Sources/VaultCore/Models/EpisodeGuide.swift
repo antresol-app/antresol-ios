@@ -269,11 +269,6 @@ public enum EpisodeGuide {
         }
     }
 
-    /// Whether the list has episodes the library lacks (then each episode says which it is).
-    public static func hasGaps(_ seasons: [GuideSeason]) -> Bool {
-        seasons.contains { $0.episodes.contains { $0.state != .inLibrary } }
-    }
-
     /// Today as YYYY-MM-DD in the device's calendar (the guide's air dates are days).
     public static func today(_ now: Date = Date(), calendar: Calendar = .current) -> String {
         let d = calendar.dateComponents([.year, .month, .day], from: now)

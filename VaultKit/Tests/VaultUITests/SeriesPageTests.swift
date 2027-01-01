@@ -105,9 +105,9 @@ import VaultCore
     @Test func aCardsFooterSaysTheTimeLeftOrTheLength() {
         let seasons = ItemDetailView.episodeSeasons(series(), guide: nil)
         let e = seasons[0].episodes
-        #expect(EpisodeCarouselCard.footer(e[0], marks: false) == "44 мин")
-        #expect(EpisodeCarouselCard.footer(e[1], marks: false) == "32 мин")
-        #expect(EpisodeCarouselCard.footer(e[2], marks: false) == "44 мин")
+        #expect(EpisodeCarouselCard.footer(e[0], playable: true) == "44 мин")
+        #expect(EpisodeCarouselCard.footer(e[1], playable: true) == "32 мин")
+        #expect(EpisodeCarouselCard.footer(e[2], playable: true) == "44 мин")
         #expect(EpisodeCarouselCard.footerSymbol(e[0], playable: true) == "arrow.counterclockwise")
         #expect(EpisodeCarouselCard.footerSymbol(e[1], playable: true) == "play.fill")
         #expect(EpisodeCarouselCard.footerSymbol(e[2], playable: false) == nil)

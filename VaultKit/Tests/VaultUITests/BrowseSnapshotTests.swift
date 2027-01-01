@@ -104,7 +104,7 @@ import VaultCore
         let width = Tokens.Card.episodeCardWidth(in: 390, regular: false)
         let view = HStack(alignment: .top, spacing: Tokens.Card.episodeCardGap(regular: false)) {
             ForEach(entries) { entry in
-                EpisodeCarouselCard(entry: entry, isNext: false, seriesArt: series.card, marks: true) { _ in }
+                EpisodeCarouselCard(entry: entry, isNext: false, seriesArt: series.card) { _ in }
                     .frame(width: width)
             }
         }

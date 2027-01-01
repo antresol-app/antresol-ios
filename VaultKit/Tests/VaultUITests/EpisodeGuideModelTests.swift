@@ -47,9 +47,13 @@ private func ep(_ id: Int64, number: Int) -> Episode {
         #expect(EpisodeText.still(rows[0], series: series().card) == "https://image.example/w300/e1.jpg")
         #expect(EpisodeText.still(rows[1], series: series().card) == still)
         #expect(EpisodeText.still(rows[2], series: series().card) == nil)
-        // the library's own picture wins over the guide's
+        // the library's own picture wins over the guide's; a frame of the video does not, but is better than nothing
         var own = rows[0]
+        own.episode?.card.thumb = "/api/images/11/poster"
+        #expect(EpisodeText.still(own, series: series().card) == "/api/images/11/poster")
         own.episode?.card.thumb = "/api/images/frame/11"
+        #expect(EpisodeText.still(own, series: series().card) == "https://image.example/w300/e1.jpg")
+        own.still = ""
         #expect(EpisodeText.still(own, series: series().card) == "/api/images/frame/11")
     }
 
@@ -88,27 +92,35 @@ private func ep(_ id: Int64, number: Int) -> Episode {
         #expect(EpisodeWays.primary(e[1], in: nil) == nil)
     }
 
-    @Test func theStatusWords() throws {
-        let seasons = ItemDetailView.episodeSeasons(series(), guide: guide, today: "2026-11-14")
-        let e = seasons[0].episodes
-        // a library episode: its length when it has one (else its air date), and the mark when the list has gaps
+    /// One thing in a card's footer: the length, else the date; of one nothing plays, that the library lacks it.
+    @Test func theFooterSaysOneThing() {
+        let e = ItemDetailView.episodeSeasons(series(), guide: guide, today: "2026-11-14")[0].episodes
         var withLength = e[0]
         withLength.episode?.durationMs = 2_640_000
-        #expect(EpisodeText.status(withLength, marks: false) == L10n.humanMinutes(44))
-        #expect(EpisodeText.status(withLength, marks: true) == L10n.humanMinutes(44) + " · " + L10n.inLibrary)
-        #expect(EpisodeText.status(e[0], marks: false).contains("2026"))
-        // one the library lacks: its air date, then the mark
-        let missing = EpisodeText.status(e[1], marks: true)
-        #expect(missing.hasSuffix(" · " + L10n.notInLibrary) && missing.contains("2026"))
-        // one still to air: when
-        #expect(EpisodeText.status(e[2], marks: true) == EpisodeText.airs(e[2]))
+        #expect(EpisodeCarouselCard.footer(withLength, playable: true) == L10n.humanMinutes(44))
+        for aired in [EpisodeCarouselCard.footer(e[0], playable: true), EpisodeCarouselCard.footer(e[1], playable: true)] {
+            #expect(aired.contains("2026") && !aired.contains("·"))
+        }
+        #expect(EpisodeCarouselCard.footer(e[1], playable: false) == L10n.notInLibrary)
+        #expect(EpisodeCarouselCard.footer(e[2], playable: false) == EpisodeText.airs(e[2]))
     }
 
-    @Test func marks() {
-        let seasons = ItemDetailView.episodeSeasons(series(), guide: guide, today: "2026-11-14")
-        let e = seasons[0].episodes
-        #expect(e.map { EpisodeText.mark($0, marks: true) } == [L10n.inLibrary, L10n.notInLibrary, nil])
-        #expect(e.map { EpisodeText.mark($0, marks: false) } == [nil, nil, nil])
+    /// A file just added is «Серия 1» until the server has asked about it: the guide knows its name already.
+    @Test func anUnnamedLibraryEpisodeTakesTheGuidesName() {
+        let named = TitleEpisodes(itemId: 4, episodes: [
+            TitleEpisodes.Entry(season: 1, number: 1, name: "Pilot", library: [TitleEpisodes.LibraryCopy(itemId: 11)]),
+        ])
+        var e = ItemDetailView.episodeSeasons(series(), guide: named, today: "2026-11-14")[0].episodes[0]
+        for name in ["", "Серия 1", "Episode 1"] {
+            e.episode?.card.title = name
+            #expect(EpisodeText.title(e) == "Pilot")
+        }
+        e.episode?.card.title = "Own"
+        #expect(EpisodeText.title(e) == "Own")
+    }
+
+    @Test func airDatesAndNames() {
+        let e = ItemDetailView.episodeSeasons(series(), guide: guide, today: "2026-11-14")[0].episodes
         #expect(EpisodeText.airs(e[1]) == nil)
         #expect(EpisodeText.airs(e[2]) == "Выйдет 21 ноября")
         #expect(EpisodeText.title(e[1]) == "Second")
@@ -183,8 +195,8 @@ private func ep(_ id: Int64, number: Int) -> Episode {
         #expect(EpisodeText.title(second) == L10n.episodeNumber(1))
         #expect(EpisodeText.title(tmdb[0].episodes[1]) == L10n.episodeNumber(2))
         #expect(EpisodeText.title(released[1].episodes[1]) == "Three")
-        // the library's own title wins, as it does in TMDB's view (here it is only a number)
-        #expect(EpisodeText.title(released[0].episodes[0]) == L10n.episodeNumber(1))
+        // the library's own title wins, as it does in TMDB's view ; where that is only a number, the name TMDB has
+        #expect(EpisodeText.title(released[0].episodes[0]) == "One")
         #expect(EpisodeText.title(released[0].episodes[0]) == EpisodeText.title(tmdb[0].episodes[0]))
         // the row is the library's episode all the same: it plays
         #expect(released[0].episodes[0].playable && released[0].episodes[0].itemId == 11)

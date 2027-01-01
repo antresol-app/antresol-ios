@@ -43,18 +43,20 @@ struct WayBar {
 
 /// The page's main button where the library has no file for the title:
 /// «Смотреть» runs the title's default way at once, and the round chevron beside it
-/// opens a short menu — each way to watch
-/// with its few words, the default ticked, a pick making it the default and
-/// running it — then «Озвучка и качество…», the default way's own step-by-step
-/// choice. A long press on the main button opens the same menu.
+/// opens a system menu: what can start the title when the server says (`OfferMenuItems`), else
+/// each way to watch with its few words (`WayChoiceItems`); the default ticked, a pick making it
+/// the default and running it, then «Озвучка и качество…», the step-by-step
+/// choice. A long press on the main button opens the same menu. The button itself says only
+/// «Смотреть»: what it starts is the menu's ticked row.
 struct WaySplitButton: View {
     var bar: WayBar
     var fill = true
     /// The main button's words: «Смотреть», or the Family's place («Продолжить с 12:00 · Семья»).
     var title = L10n.watch
 
-    /// The list of offers is open.
-    @State private var listsOffers = false
+    /// What the chevron's menu had at the touch that opened it, and the row ticked. An open menu grows upwards: a row that came then
+    /// would push the others from under the finger. The next touch takes the rows anew.
+    @State private var held: (rows: [OfferRow], ticked: String?)?
 
     /// Offers start from «Смотреть» only: a button that names a place goes on from it.
     private var offers: BestOffer? { title == L10n.watch ? bar.offers : nil }
@@ -64,16 +66,19 @@ struct WaySplitButton: View {
             let busy = bar.busy == current.id || offers?.busy == true
             let waiting = bar.locked || bar.busy != nil || offers?.busy == true
             PlayRow {
-                ActionButton(title, systemImage: "play.fill", role: .primary, fill: fill, busy: busy,
-                             detail: offers?.detail, detailGives: offers?.missingVoice ?? "",
-                             busyWords: offers?.searching == true) { play(current) }
+                ActionButton(title, systemImage: "play.fill", role: .primary, fill: fill, busy: busy) { play(current) }
                     .disabled(waiting)
-                    .contextMenu { items(current) }
+                    .contextMenu { items(current, now) }
                     .accessibilityIdentifier("way-primary")
             } circles: {
-                chevron(current)
+                Menu { items(current, held ?? now) } label: { Image(systemName: "chevron.down").iconGlyph() }
+                    .menuIndicator(.hidden)
+                    // best first from the top, wherever the menu opens
+                    .menuOrder(.fixed)
                     .iconButtonStyle()
                     .tint(Tokens.Colors.label)
+                    // the touch that opens it (a tap never ends here: the menu takes it)
+                    .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in held = now })
                     // a press that only waits: a row can still be picked
                     .disabled(bar.locked || bar.busy != nil || offers?.locked == true)
                     .help(L10n.waysMenu)
@@ -91,33 +96,20 @@ struct WaySplitButton: View {
         }
     }
 
-    /// With offers the chevron opens their list, else the menu of the ways.
-    @ViewBuilder private func chevron(_ current: WayEntry) -> some View {
-        if let offers, !offers.rows.isEmpty {
-            Button { listsOffers = true } label: { glyph }
-                // upwards: the page's row is low on a phone, and below it the list's end would be cut
-                .popover(isPresented: $listsOffers, arrowEdge: .bottom) {
-                    OfferList(offers: offers, ways: bar, current: current) { listsOffers = false }
-                }
+    private var now: (rows: [OfferRow], ticked: String?) { (offers?.rows ?? [], offers?.shown?.id) }
+
+    @ViewBuilder private func items(_ current: WayEntry, _ list: (rows: [OfferRow], ticked: String?)) -> some View {
+        if let offers, !list.rows.isEmpty {
+            OfferMenuItems(offers: offers, rows: list.rows, ticked: list.ticked, ways: bar.watch, choose: choose)
         } else {
-            Menu {
-                items(current)
-            } label: {
-                glyph
-            }
-            .menuIndicator(.hidden)
+            WayChoiceItems(ways: bar.watch, current: current, pick: pick, choose: choose)
         }
     }
 
-    private var glyph: some View {
-        Image(systemName: "chevron.down").iconGlyph()
-    }
-
-    private func items(_ current: WayEntry) -> some View {
-        WayChoiceItems(ways: bar.watch, current: current, pick: { pick($0) }) {
-            offers?.stopWaiting()
-            bar.run($0, true)
-        }
+    /// «Озвучка и качество…»: a way's own choice by steps.
+    private func choose(_ entry: WayEntry) {
+        offers?.stopWaiting()
+        bar.run(entry, true)
     }
 
     private func pick(_ entry: WayEntry) {
@@ -170,7 +162,7 @@ struct WayChoiceItems: View {
         }
         if let current {
             Section {
-                Button { choose(current) } label: { Label(L10n.wayAudioQuality, systemImage: "list.bullet") }
+                Button { choose(current) } label: { Text(L10n.wayAudioQuality) }
                     .accessibilityIdentifier("way-audio-quality")
             }
         }
