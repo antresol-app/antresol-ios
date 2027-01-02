@@ -560,8 +560,8 @@ struct SkipPills: View {
 
     static func label(_ pill: SkipPill) -> String {
         switch pill {
-        case .skip(.recap, _): L10n.skipRecap
-        case .skip(_, _): L10n.skipIntro
+        case .skip(.recap, _, _): L10n.skipRecap
+        case .skip: L10n.skipIntro
         case .next: L10n.upNext
         case .skipCredits: L10n.skipCredits
         }
@@ -587,10 +587,10 @@ struct SkipPills: View {
                 .accessibilityHint(fill == nil ? "" : L10n.nextStartsByItself)
             }
             .fixedSize()
-        default:
-            // white, the words alone (the TV app)
+        case let .skip(_, _, fill), let .skipCredits(_, _, fill):
+            // white, the words alone (the TV app); it fills while it waits to skip by itself
             Button(Self.label(pill)) { onPill(pill) }
-            .buttonStyle(CountdownButtonStyle(fill: nil))
+            .buttonStyle(CountdownButtonStyle(fill: fill))
             .keyboardShortcut(.defaultAction)
             .accessibilityLabel(Self.label(pill))
         }
@@ -619,10 +619,10 @@ struct SkipPills: View {
     }
 }
 
-/// «Следующая серия» at the credits: the white capsule, its bright part
-/// growing left to right while it counts down to the next episode.
+/// A skip pill: the white capsule, its bright part growing left to right
+/// while it counts down to what it does by itself.
 private struct CountdownButtonStyle: ButtonStyle {
-    /// 0…1 while it counts down; nil: no countdown (a scene follows the credits).
+    /// 0…1 while it counts down; nil: no countdown.
     var fill: Double?
 
     func makeBody(configuration: Configuration) -> some View {

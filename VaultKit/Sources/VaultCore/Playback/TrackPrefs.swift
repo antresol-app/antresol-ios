@@ -75,6 +75,50 @@ public struct SeriesTracks: Codable, Sendable, Hashable {
     public var audio: TrackChoice?
     public var subtitle: TrackChoice?
     public var subtitlesOff: Bool
+
+    public init(audio: TrackChoice? = nil, subtitle: TrackChoice? = nil, subtitlesOff: Bool = false) {
+        self.audio = audio
+        self.subtitle = subtitle
+        self.subtitlesOff = subtitlesOff
+    }
+
+    public var isEmpty: Bool { audio == nil && subtitle == nil && !subtitlesOff }
+
+    /// A choice as the server keeps it: subtitles and «off» replace each other.
+    public mutating func apply(_ choice: RememberedTrack) {
+        switch choice {
+        case .audio(let c): audio = c
+        case .subtitle(let c): (subtitle, subtitlesOff) = (c, false)
+        case .subtitlesOff: (subtitle, subtitlesOff) = (nil, true)
+        }
+    }
+
+    /// What is decided here, and `other`'s where nothing is.
+    public func over(_ other: SeriesTracks?) -> SeriesTracks {
+        guard let other else { return self }
+        let subs = subtitle != nil || subtitlesOff
+        return SeriesTracks(audio: audio ?? other.audio, subtitle: subs ? subtitle : other.subtitle,
+                            subtitlesOff: subs ? subtitlesOff : other.subtitlesOff)
+    }
+}
+
+/// The last choice of each series, kept while the app runs: a `GET track-prefs`
+/// that fails, an older server or a saved copy offline lose nothing.
+@MainActor
+public final class TrackMemory {
+    private struct Key: Hashable {
+        var userId: Int64
+        var seriesId: Int64
+    }
+
+    private var kept: [Key: SeriesTracks] = [:]
+
+    public nonisolated init() {}
+
+    public subscript(userId userId: Int64, seriesId seriesId: Int64) -> SeriesTracks? {
+        get { kept[Key(userId: userId, seriesId: seriesId)] }
+        set { kept[Key(userId: userId, seriesId: seriesId)] = newValue }
+    }
 }
 
 /// `GET /api/items/{id}/track-prefs`: what the player needs before it starts.

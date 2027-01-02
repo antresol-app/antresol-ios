@@ -184,6 +184,30 @@ final class FakeServerProtocol: URLProtocol, @unchecked Sendable {
         return m
     }
 
+    // MARK: the cast
+
+    /// A tap on a person opens the page the server names; a kid's page offers none, and only a web address is taken.
+    @Test func aCastMemberOpensTheirPage() async throws {
+        let server = FakeServer()
+        let m = try await signedIn(server)
+        var opened: [URL] = []
+        m.openURL = { opened.append($0) }
+        server.route("GET /api/people/287", body: Data(#"{"url":"https://example.org/name/nm0000093/"}"#.utf8))
+        await m.openPerson(287)
+        #expect(opened.map(\.absoluteString) == ["https://example.org/name/nm0000093/"])
+        server.route("GET /api/people/288", body: Data(#"{"url":"tel:123"}"#.utf8))
+        await m.openPerson(288)
+        #expect(opened.count == 1)
+
+        let cast = try APIClient.decoder.decode([CastMember].self, from: Data(#"[{"name":"A","id":287},{"name":"B"}]"#.utf8))
+        #expect(cast.map(\.id) == [287, nil])
+        #expect(ItemDetailView.pageId(cast[0], isKid: false) == 287)
+        #expect(ItemDetailView.pageId(cast[1], isKid: false) == nil)
+        #expect(ItemDetailView.pageId(cast[0], isKid: true) == nil)
+        #expect(ItemDetailView.pageId(cast[0], isKid: nil) == nil)
+        #expect(ItemDetailView.castShown == 30)
+    }
+
     // MARK: the car (CarPlay)
 
     /// A previous run's signed-in profile, so `start()` asks `/api/me`.

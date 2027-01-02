@@ -83,6 +83,8 @@ public enum SkipSegments {
     public static let pillAlone: TimeInterval = 8
     /// «Следующая серия» fills over this long of playing, then plays it.
     public static let nextCountdownSec: Double = 10
+    /// An automatic skip waits this long of playing, its pill filling, before it jumps.
+    public static let autoSkipDelaySec: Double = 2
     /// A gap between two ticks longer than this is a stall, not playback: it
     /// counts for no more than this much toward the countdown.
     public static let maxTickGapSec: Double = 1
@@ -127,16 +129,18 @@ public enum SkipSegments {
     }
 }
 
-/// What a skip pill on screen offers.
+/// What a skip pill on screen offers. A `fill` (0…1) counts down to what
+/// the pill does by itself.
 public enum SkipPill: Sendable, Equatable {
-    /// «Пропустить пересказ / вступление»: seeks to the segment's end.
-    case skip(PlaySegment.Kind, to: Double)
-    /// «Следующая серия» beside «Смотреть титры». `fill` (0…1) when it
-    /// plays the next episode by itself; nil with a scene after the credits.
+    /// «Пропустить пересказ / вступление»: seeks to the segment's end. It
+    /// fills only while it waits to skip by itself.
+    case skip(PlaySegment.Kind, to: Double, fill: Double? = nil)
+    /// «Следующая серия» beside «Смотреть титры». `fill` when it plays the
+    /// next episode by itself; nil with a scene after the credits.
     case next(fill: Double?)
     /// «Пропустить титры» (the last episode, a film): to the credits' end,
     /// or, when they run to the end of the file, as if the file ended.
-    case skipCredits(to: Double, endsFile: Bool)
+    case skipCredits(to: Double, endsFile: Bool, fill: Double? = nil)
 }
 
 /// What the player does for a pill or by itself.
@@ -168,7 +172,8 @@ public struct SkipNote: Sendable, Equatable {
 /// chrome asks it what to show. A new file starts a new tracker; the parts
 /// of a movie share one (`setPart`), so what was skipped by itself stays
 /// decided for the whole file. «Следующая серия» fills with the time the
-/// credits have really played (the tvOS and Android apps count the same).
+/// credits have really played, and an automatic skip waits the same way
+/// (the tvOS and Android apps count the same).
 public struct SkipTracker: Sendable {
     public private(set) var segments: [PlaySegment]
     /// The file's duration, seconds (0: unknown).
@@ -186,6 +191,8 @@ public struct SkipTracker: Sendable {
     private var playedSec: Double = 0
     /// The tick that last counted as playing (nil after a pause, a stall or a segment change).
     private var lastPlayingTick: Date?
+    /// Playing time an automatic skip has waited in the segment entered; nil: none is waiting.
+    private var waitedSec: Double?
     /// Segments skipped by themselves once (or taken back): never again in this file.
     private var autoDone: Set<String> = []
     private var nexted = false
@@ -206,6 +213,7 @@ public struct SkipTracker: Sendable {
             entered = nil
             playedSec = 0
             lastPlayingTick = nil
+            waitedSec = nil
             nexted = false
         }
         segments = SkipSegments.usable(segs)
@@ -220,6 +228,9 @@ public struct SkipTracker: Sendable {
     /// The file has a usable segment (the «Пропускать сам» menu shows only then).
     public var hasSegments: Bool { !segments.isEmpty }
 
+    /// An automatic skip is waiting: its pill fills.
+    public var isCounting: Bool { waitedSec != nil }
+
     /// The note of an automatic skip while it shows.
     public func note(now: Date) -> SkipNote? {
         guard let note, now.timeIntervalSince(note.shownAt) < SkipSegments.skippedNote else { return nil }
@@ -232,16 +243,18 @@ public struct SkipTracker: Sendable {
     }
 
     /// The clock moved (every tick): what the player must do now — an
-    /// automatic skip of a recap or an intro, the credits' automatic way on
-    /// (the next episode, or the end of the film or last episode), or the
-    /// next episode once the countdown has filled. `playing` is real
-    /// playback (not paused, not stalled): only that fills the countdown.
+    /// automatic skip of a recap or an intro, or the credits' automatic way
+    /// on (the next episode, or the end of the film or last episode), each
+    /// `autoSkipDelaySec` of playing after its segment starts; or the next
+    /// episode once the countdown has filled. `playing` is real playback
+    /// (not paused, not stalled): only that fills.
     public mutating func advance(time t: Double, now: Date, playing: Bool, autoSkip: AutoSkip) -> SkipAction? {
         if let n = note, now.timeIntervalSince(n.shownAt) >= SkipSegments.skippedNote { note = nil }
         guard let seg = active(at: t), let kind = seg.known else {
             entered = nil
             playedSec = 0
             lastPlayingTick = nil
+            waitedSec = nil
             return nil
         }
         let key = segmentKey(seg)
@@ -249,37 +262,50 @@ public struct SkipTracker: Sendable {
             entered = (key, now)
             playedSec = 0
             lastPlayingTick = nil
+            waitedSec = nil
         }
+        // the time played since the tick before
+        let delta = lastPlayingTick.map { min(max(0, now.timeIntervalSince($0)), SkipSegments.maxTickGapSec) } ?? 0
         if playing {
-            if let last = lastPlayingTick {
-                playedSec += min(max(0, now.timeIntervalSince(last)), SkipSegments.maxTickGapSec)
-            }
+            playedSec += delta
             lastPlayingTick = now
         } else {
             lastPlayingTick = nil
         }
-        if playing, autoSkip.skips(kind), !autoDone.contains(key) {
+        // a scene after the credits, or «Смотреть титры»: the viewer stays
+        let waits = autoSkip.skips(kind) && !autoDone.contains(key)
+            && (kind != .credits || (!creditsDismissed && !SkipSegments.postCreditsScene(seg, durationSec: durationSec)))
+        if waits {
+            // the tick that finds a pause still counts the time up to it
+            let waited = waitedSec.map { $0 + delta } ?? 0
+            waitedSec = waited
+            guard playing, waited >= SkipSegments.autoSkipDelaySec else { return nil }
+            waitedSec = nil
+            autoDone.insert(key)
             switch kind {
             case .recap, .intro:
-                autoDone.insert(key)
                 note = SkipNote(kind: kind, back: seg.startSec, shownAt: now)
                 return .seek(seg.endSec)
             case .credits:
-                // a scene after them, or «Смотреть титры»: the viewer stays
-                if !creditsDismissed, !SkipSegments.postCreditsScene(seg, durationSec: durationSec) {
-                    autoDone.insert(key)
-                    guard hasNext else { return .end }
-                    guard !nexted else { return nil }
-                    nexted = true
-                    return .next
-                }
+                guard hasNext else { return .end }
+                guard !nexted else { return nil }
+                nexted = true
+                return .next
             }
         }
+        waitedSec = nil
         if case let .next(fill?) = pill(time: t, now: now, controlsShown: true), fill >= 1, !nexted {
             nexted = true
             return .next
         }
         return nil
+    }
+
+    /// How far a waiting automatic skip has filled at `now`: between two ticks too.
+    private func waitFill(now: Date) -> Double? {
+        guard let waitedSec else { return nil }
+        let since = lastPlayingTick.map { min(max(0, now.timeIntervalSince($0)), SkipSegments.maxTickGapSec) } ?? 0
+        return min(1, (waitedSec + since) / SkipSegments.autoSkipDelaySec)
     }
 
     /// The pill to show at `t` (nil: none).
@@ -288,36 +314,45 @@ public struct SkipTracker: Sendable {
         let key = segmentKey(seg)
         // not yet seen by `advance`: it has just been entered
         let mine = entered?.key == key ? entered : nil
-        let alone = SkipSegments.pillVisible(entered: mine?.at ?? now, now: now, controlsShown: controlsShown)
+        // a waiting automatic skip shows whatever the time
+        let wait = mine == nil ? nil : waitFill(now: now)
+        let alone = wait != nil || SkipSegments.pillVisible(entered: mine?.at ?? now, now: now, controlsShown: controlsShown)
         switch kind {
         case .recap, .intro:
-            return alone ? .skip(kind, to: seg.endSec) : nil
+            return alone ? .skip(kind, to: seg.endSec, fill: wait) : nil
         case .credits:
             if hasNext {
                 guard !creditsDismissed else { return nil }
+                if let wait { return .next(fill: wait) }
                 guard !SkipSegments.postCreditsScene(seg, durationSec: durationSec) else { return .next(fill: nil) }
                 // just entered, not yet seen by `advance`: nothing has played in it
                 return .next(fill: mine == nil ? 0 : SkipSegments.countdown(playedSec: playedSec))
             }
-            return alone ? .skipCredits(to: seg.endSec, endsFile: SkipSegments.creditsToEnd(seg, durationSec: durationSec)) : nil
+            return alone ? .skipCredits(to: seg.endSec, endsFile: SkipSegments.creditsToEnd(seg, durationSec: durationSec), fill: wait) : nil
         }
     }
 
     /// A tap on the pill: what the player does (nil: «Следующая серия» was already taken).
     public mutating func activate(_ pill: SkipPill) -> SkipAction? {
+        // a tap while it waits is that segment's skip: it does not skip by itself again
+        if waitedSec != nil, let key = entered?.key {
+            autoDone.insert(key)
+            waitedSec = nil
+        }
         switch pill {
-        case let .skip(_, to): return .seek(to)
+        case let .skip(_, to, _): return .seek(to)
         case .next:
             guard !nexted else { return nil }
             nexted = true
             return .next
-        case let .skipCredits(to, endsFile): return endsFile ? .end : .seek(to)
+        case let .skipCredits(to, endsFile, _): return endsFile ? .end : .seek(to)
         }
     }
 
     /// «Смотреть титры».
     public mutating func dismissCredits() {
         creditsDismissed = true
+        waitedSec = nil
     }
 
     /// «Вернуть»: where to seek back to (the segment is not skipped again).

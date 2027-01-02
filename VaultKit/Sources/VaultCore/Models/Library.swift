@@ -463,11 +463,14 @@ public struct CastMember: Codable, Sendable, Hashable {
     public var name: String
     public var character: String?
     public var photo: String?
+    /// TMDB's person id (`APIClient.personPage`); nil when unknown or on an older server.
+    public var id: Int64?
 
-    public init(name: String, character: String? = nil, photo: String? = nil) {
+    public init(name: String, character: String? = nil, photo: String? = nil, id: Int64? = nil) {
         self.name = name
         self.character = character
         self.photo = photo
+        self.id = id
     }
 }
 

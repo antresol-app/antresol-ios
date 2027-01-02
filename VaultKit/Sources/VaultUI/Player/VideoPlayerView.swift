@@ -115,8 +115,9 @@ struct VideoPlayerView: View {
                 }
                 .onChange(of: scenePhase) { _, p in if p == .active { captionStyle = .current() } }
             // once a second as well: the pill's 8 s alone and the note's 6 s
-            // run out while the clock ticks or not (paused, a stall)
-            TimelineView(.periodic(from: .now, by: 1)) { context in
+            // run out while the clock ticks or not (paused, a stall); an
+            // automatic skip's 2 s fill is drawn between the ticks
+            TimelineView(.periodic(from: .now, by: controller.skipCounting ? 1.0 / 30 : 1)) { context in
                 let pill = controller.skipPill(controlsShown: shown, now: context.date)
                 SkipPills(pill: pill,
                           note: controller.skipNote(now: context.date),

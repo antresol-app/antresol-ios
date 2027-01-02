@@ -177,6 +177,8 @@ public final class AppModel {
     }
     /// Opens a URL outside the app; RootView sets it from the environment.
     @ObservationIgnored public var openURL: @MainActor (URL) -> Void = { _ in }
+    /// Each series' last chosen tracks, while the app runs (the video players share it).
+    @ObservationIgnored private let trackMemory = TrackMemory()
 
     // MARK: browse state
 
@@ -1285,6 +1287,16 @@ public final class AppModel {
         openURL(url)
     }
 
+    /// Opens a cast member's page in the browser (not for a kid; the server refuses one too).
+    public func openPerson(_ id: Int64) async {
+        guard me?.isKid == false, let api else { return }
+        do {
+            openURL(try await api.personPage(id: id))
+        } catch {
+            consume(error)
+        }
+    }
+
     public func perform(_ action: AppAction) {
         switch action {
         case let .playVideo(itemId, fileId, fromStart):
@@ -2070,7 +2082,8 @@ public final class AppModel {
             isOffline: { [weak self] in self?.serverUnavailable ?? false },
             consume: { [weak self] error in self?.consume(error) },
             caps: PlayCaps.apple(av1: VideoCaps.hardwareAV1),
-            isKid: me?.isKid ?? false
+            isKid: me?.isKid ?? false,
+            memory: trackMemory
         )
         let controller = VideoPlayerController(dependencies: deps, engine: makePlayerEngine())
         controller.autoplay = isLive

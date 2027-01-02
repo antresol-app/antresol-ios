@@ -541,33 +541,52 @@ struct ItemDetailView: View {
         if !item.overview.isEmpty { ExpandableText(text: item.overview, expanded: $expanded, lines: 3, foldChars: 140) }
     }
 
+    /// The cast row's people.
+    static let castShown = 30
+
+    /// The person a tap opens the page of: none for a kid (or before the profile is known) and without an id.
+    static func pageId(_ person: CastMember, isKid: Bool?) -> Int64? {
+        isKid == false ? person.id : nil
+    }
+
+    private func castCell(_ person: CastMember) -> some View {
+        VStack(spacing: Tokens.Spacing.s2) {
+            RemoteImage(ref: person.photo) {
+                // no photo: a quiet silhouette, as the TV app draws it
+                ZStack {
+                    Tokens.Colors.bgElevated
+                    Image(systemName: "person.fill")
+                        .font(Tokens.Typography.heroSymbol)
+                        .foregroundStyle(Tokens.Colors.label3)
+                        .offset(y: Tokens.Spacing.s3)
+                }
+            }
+            .frame(width: Tokens.Card.castPhoto, height: Tokens.Card.castPhoto)
+            .clipShape(Circle())
+            Text(person.name).font(Tokens.Typography.captionStrong).foregroundStyle(Tokens.Colors.label).lineLimit(2)
+            if let c = person.character {
+                Text(c).font(Tokens.Typography.small).foregroundStyle(Tokens.Colors.label2).lineLimit(2)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(width: Tokens.Card.castWidth)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
     private func castSection(_ cast: [CastMember]) -> some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.s3) {
             SectionHeader(L10n.cast).padding(.horizontal, Tokens.Spacing.gutter)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: Tokens.Spacing.s4) {
-                    ForEach(Array(cast.prefix(20).enumerated()), id: \.offset) { _, person in
-                        VStack(spacing: Tokens.Spacing.s2) {
-                            RemoteImage(ref: person.photo) {
-                                // no photo: a quiet silhouette, as the TV app draws it
-                                ZStack {
-                                    Tokens.Colors.bgElevated
-                                    Image(systemName: "person.fill")
-                                        .font(Tokens.Typography.heroSymbol)
-                                        .foregroundStyle(Tokens.Colors.label3)
-                                        .offset(y: Tokens.Spacing.s3)
-                                }
-                            }
-                            .frame(width: Tokens.Card.castPhoto, height: Tokens.Card.castPhoto)
-                            .clipShape(Circle())
-                            Text(person.name).font(Tokens.Typography.captionStrong).foregroundStyle(Tokens.Colors.label).lineLimit(2)
-                            if let c = person.character {
-                                Text(c).font(Tokens.Typography.small).foregroundStyle(Tokens.Colors.label2).lineLimit(2)
-                            }
+                    ForEach(Array(cast.prefix(Self.castShown).enumerated()), id: \.offset) { _, person in
+                        if let id = Self.pageId(person, isKid: model.me?.isKid), !model.serverUnavailable {
+                            Button { Task { await model.openPerson(id) } } label: { castCell(person) }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(.isLink)
+                        } else {
+                            castCell(person)
                         }
-                        .multilineTextAlignment(.center)
-                        .frame(width: Tokens.Card.castWidth)
-                        .accessibilityElement(children: .combine)
                     }
                 }
                 .padding(.horizontal, Tokens.Spacing.gutter)

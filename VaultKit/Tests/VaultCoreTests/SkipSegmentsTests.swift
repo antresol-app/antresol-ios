@@ -65,26 +65,26 @@ import Testing
         var s = SkipTracker(segments: [PlaySegment(.intro, startSec: 60, endSec: 100)])
         // paused: nothing is skipped
         #expect(s.advance(time: 60.5, now: t0, playing: false, autoSkip: auto) == nil)
-        #expect(s.advance(time: 60.5, now: t0, playing: true, autoSkip: auto) == .seek(100))
-        #expect(s.advance(time: 100, now: at(1), playing: true, autoSkip: auto) == nil)
-        #expect(s.note(now: at(1))?.kind == .intro)
+        #expect(s.waitOut(60.5, from: 0, auto: auto) == .seek(100))
+        #expect(s.advance(time: 100, now: at(3), playing: true, autoSkip: auto) == nil)
+        #expect(s.note(now: at(3))?.kind == .intro)
         #expect(s.undo() == 60)
-        #expect(s.note(now: at(1)) == nil)
+        #expect(s.note(now: at(3)) == nil)
         // taken back: it plays, the pill is there, no second skip
-        #expect(s.advance(time: 61, now: at(2), playing: true, autoSkip: auto) == nil)
-        #expect(s.pill(time: 61, now: at(2), controlsShown: false) == .skip(.intro, to: 100))
+        #expect(s.waitOut(61, from: 4, auto: auto) == nil)
+        #expect(s.pill(time: 61, now: at(6), controlsShown: false) == .skip(.intro, to: 100))
     }
 
     @Test func noteGoesAfterSixSecondsAndRecapIsNotTheIntro() {
         var s = SkipTracker(segments: [PlaySegment(.recap, startSec: 0, endSec: 40), PlaySegment(.intro, startSec: 40, endSec: 80)])
         let auto = AutoSkip(recap: true)
-        #expect(s.advance(time: 0, now: t0, playing: true, autoSkip: auto) == .seek(40))
+        #expect(s.waitOut(0, from: 0, auto: auto) == .seek(40))
         // the note stays beside the intro's pill
-        #expect(s.advance(time: 40.5, now: at(1), playing: true, autoSkip: auto) == nil)
-        #expect(s.note(now: at(1))?.kind == .recap)
-        #expect(s.pill(time: 40.5, now: at(1), controlsShown: false) == .skip(.intro, to: 80))
-        _ = s.advance(time: 46, now: at(6.5), playing: true, autoSkip: auto)
-        #expect(s.note(now: at(6.5)) == nil)
+        #expect(s.advance(time: 40.5, now: at(3), playing: true, autoSkip: auto) == nil)
+        #expect(s.note(now: at(3))?.kind == .recap)
+        #expect(s.pill(time: 40.5, now: at(3), controlsShown: false) == .skip(.intro, to: 80))
+        _ = s.advance(time: 46, now: at(8.5), playing: true, autoSkip: auto)
+        #expect(s.note(now: at(8.5)) == nil)
     }
 
     @Test func nextEpisodeFillsOverTenSecondsThenPlays() {
@@ -202,13 +202,13 @@ import Testing
         let recap = [PlaySegment(.recap, startSec: 0, endSec: 40)]
         var s = SkipTracker()
         s.setPart(0, segments: recap, durationSec: 3000, hasNext: false)
-        #expect(s.advance(time: 1, now: t0, playing: true, autoSkip: auto) == .seek(40))
+        #expect(s.waitOut(1, from: 0, auto: auto) == .seek(40))
         // the next part has a recap at the same place: its own
         s.setPart(1, segments: recap, durationSec: 3000, hasNext: true)
-        #expect(s.advance(time: 1, now: at(1), playing: true, autoSkip: auto) == .seek(40))
+        #expect(s.waitOut(1, from: 3, auto: auto) == .seek(40))
         // back in the first part: already decided
         s.setPart(0, segments: recap, durationSec: 3000, hasNext: false)
-        #expect(s.advance(time: 1, now: at(2), playing: true, autoSkip: auto) == nil)
+        #expect(s.waitOut(1, from: 6, auto: auto) == nil)
     }
 
     @Test func anotherPartForgetsWatchCredits() {
@@ -227,14 +227,14 @@ import Testing
         let auto = AutoSkip(credits: true)
         let credits = [PlaySegment(.credits, startSec: 1250, endSec: 1300)]
         var next = SkipTracker(segments: credits, durationSec: 1300, hasNext: true)
-        #expect(next.tick(1250, now: 0, auto: auto) == .next)
+        #expect(next.waitOut(1250, from: 0, auto: auto) == .next)
         // once; a press of «Следующая серия» after the automatic one does nothing
-        #expect(next.tick(1251, now: 1, auto: auto) == nil)
+        #expect(next.tick(1253, now: 3, auto: auto) == nil)
         #expect(next.activate(.next(fill: 0.1)) == nil)
         // the last episode, a film: the credits end it
         var last = SkipTracker(segments: credits, durationSec: 1300, hasNext: false)
-        #expect(last.tick(1250, now: 0, auto: auto) == .end)
-        #expect(last.tick(1251, now: 1, auto: auto) == nil)
+        #expect(last.waitOut(1250, from: 0, auto: auto) == .end)
+        #expect(last.tick(1253, now: 3, auto: auto) == nil)
         // a scene after them: no automatic way on, only the pill
         var scene = SkipTracker(segments: [PlaySegment(.credits, startSec: 1200, endSec: 1250)], durationSec: 1300, hasNext: true)
         #expect(scene.tick(1200, now: 0, auto: auto) == nil)
@@ -242,7 +242,7 @@ import Testing
         // paused: nothing by itself
         var paused = SkipTracker(segments: credits, durationSec: 1300, hasNext: true)
         #expect(paused.tick(1250, now: 0, playing: false, auto: auto) == nil)
-        #expect(paused.tick(1250, now: 1, auto: auto) == .next)
+        #expect(paused.waitOut(1250, from: 1, auto: auto) == .next)
     }
 
     /// «Смотреть титры» keeps the viewer: no next episode by itself, countdown or not.
@@ -267,7 +267,7 @@ import Testing
         // the recap and intro alone never end a file
         var s = SkipTracker(segments: [PlaySegment(.credits, startSec: 1250, endSec: 1300)], durationSec: 1300)
         #expect(s.tick(1250, now: 0, auto: AutoSkip(recap: true, intro: true)) == nil)
-        #expect(s.tick(1251, now: 1, auto: AutoSkip(credits: true)) == .end)
+        #expect(s.waitOut(1251, from: 1, auto: AutoSkip(credits: true)) == .end)
     }
 
     /// A tracker the player swaps in while it goes on to the next episode: the
@@ -301,11 +301,102 @@ import Testing
         let back = try APIClient.decoder.decode(PlayResponse.self, from: APIClient.encoder.encode(r))
         #expect(back.segments == r.segments)
     }
+    // MARK: an automatic skip waits, its pill filling
+
+    @Test func anAutomaticSkipWaitsTwoSecondsOfPlaying() {
+        var s = SkipTracker(segments: [PlaySegment(.intro, startSec: 60, endSec: 100)])
+        let auto = AutoSkip(intro: true)
+        #expect(s.tick(60, now: 0, auto: auto) == nil)
+        #expect(s.tick(60.5, now: 0.5, auto: auto) == nil)
+        #expect(s.tick(61, now: 1, auto: auto) == nil)
+        #expect(s.note(now: at(1)) == nil)
+        #expect(s.tick(61.5, now: 1.5, auto: auto) == nil)
+        #expect(s.tick(62, now: 2, auto: auto) == .seek(100))
+        #expect(s.note(now: at(2))?.kind == .intro)
+    }
+
+    @Test func aPauseStopsTheWaitAndASeekOutCancelsIt() {
+        var s = SkipTracker(segments: [PlaySegment(.intro, startSec: 60, endSec: 100)])
+        let auto = AutoSkip(intro: true)
+        _ = s.tick(60, now: 0, auto: auto)
+        _ = s.tick(61, now: 1, auto: auto)
+        // half a minute paused adds nothing
+        #expect(s.tick(61, now: 1, playing: false, auto: auto) == nil)
+        #expect(s.tick(61, now: 30, playing: false, auto: auto) == nil)
+        #expect(s.tick(61, now: 31, auto: auto) == nil)
+        #expect(s.tick(61.5, now: 31.5, auto: auto) == nil)
+        // out of the segment and back: the wait starts over
+        #expect(s.tick(30, now: 32, auto: auto) == nil)
+        #expect(s.tick(60, now: 33, auto: auto) == nil)
+        #expect(s.tick(61, now: 34, auto: auto) == nil)
+        #expect(s.tick(62, now: 35, auto: auto) == .seek(100))
+    }
+
+    @Test func theWaitingPillFillsBetweenTheTicksAndStopsWithAPause() {
+        var s = SkipTracker(segments: [PlaySegment(.intro, startSec: 60, endSec: 100)])
+        let auto = AutoSkip(intro: true)
+        _ = s.tick(60, now: 0, auto: auto)
+        #expect(s.isCounting)
+        #expect(s.pill(time: 60, now: t0, controlsShown: false) == .skip(.intro, to: 100, fill: 0))
+        #expect(s.pill(time: 60, now: at(0.5), controlsShown: false) == .skip(.intro, to: 100, fill: 0.25))
+        _ = s.tick(61, now: 1, auto: auto)
+        // paused half a second later: what was played stays, and nothing more fills
+        _ = s.tick(61.5, now: 1.5, playing: false, auto: auto)
+        #expect(s.pill(time: 61.5, now: at(1.5), controlsShown: false) == .skip(.intro, to: 100, fill: 0.75))
+        #expect(s.pill(time: 61.5, now: at(40), controlsShown: false) == .skip(.intro, to: 100, fill: 0.75))
+    }
+
+    /// A film's credits: the same wait on «Пропустить титры», and «Смотреть титры» ends the wait for an episode.
+    @Test func theFilmsCreditsWaitAndWatchCreditsCancels() {
+        let credits = [PlaySegment(.credits, startSec: 1250, endSec: 1300)]
+        let auto = AutoSkip(credits: true)
+        var film = SkipTracker(segments: credits, durationSec: 1300)
+        _ = film.tick(1250, now: 0, auto: auto)
+        #expect(film.pill(time: 1250, now: t0, controlsShown: false) == .skipCredits(to: 1300, endsFile: true, fill: 0))
+        var episode = SkipTracker(segments: credits, durationSec: 1300, hasNext: true)
+        _ = episode.tick(1250, now: 0, auto: auto)
+        episode.dismissCredits()
+        #expect(!episode.isCounting)
+        #expect(episode.waitOut(1251, from: 1, auto: auto) == nil)
+        #expect(episode.pill(time: 1251, now: at(4), controlsShown: true) == nil)
+    }
+
+    /// With the credits skipped by themselves the next episode's pill fills over the same 2 s, not 10.
+    @Test func automaticCreditsFillTheNextPillOverTwoSeconds() {
+        var s = SkipTracker(segments: [PlaySegment(.credits, startSec: 1250, endSec: 1300)], durationSec: 1300, hasNext: true)
+        let auto = AutoSkip(credits: true)
+        #expect(s.tick(1250, now: 0, auto: auto) == nil)
+        #expect(s.pill(time: 1250, now: at(0), controlsShown: false) == .next(fill: 0))
+        #expect(s.tick(1251, now: 1, auto: auto) == nil)
+        #expect(s.pill(time: 1251, now: at(1), controlsShown: false) == .next(fill: 0.5))
+        #expect(s.tick(1252, now: 2, auto: auto) == .next)
+    }
+
+    /// A press jumps at once, and that was the segment's skip.
+    @Test func aPressDuringTheWaitIsTheSkip() {
+        var s = SkipTracker(segments: [PlaySegment(.intro, startSec: 60, endSec: 100)])
+        let auto = AutoSkip(intro: true)
+        _ = s.tick(60, now: 0, auto: auto)
+        let pill = s.pill(time: 60, now: t0, controlsShown: false)!
+        #expect(s.activate(pill) == .seek(100))
+        // back into it: nothing skips by itself
+        _ = s.tick(30, now: 1, auto: auto)
+        for k in 0...6 { #expect(s.tick(60 + Double(k), now: 2 + Double(k), auto: auto) == nil) }
+    }
 }
 
 private extension SkipTracker {
     /// One tick of the player: the file clock `sec` at `now` seconds.
     mutating func tick(_ sec: Double, now: Double, playing: Bool = true, auto: AutoSkip = AutoSkip()) -> SkipAction? {
         advance(time: sec, now: Date(timeIntervalSinceReferenceDate: now), playing: playing, autoSkip: auto)
+    }
+
+    /// The 2 s an automatic skip waits, played from `start`: a tick a second, the file clock going on.
+    /// What the last tick (or the one that acted) asks.
+    mutating func waitOut(_ sec: Double, from start: Double, auto: AutoSkip) -> SkipAction? {
+        for k in 0...2 {
+            if let action = tick(sec + Double(k) * 0.1, now: start + Double(k), auto: auto) { return action }
+        }
+        return nil
     }
 }

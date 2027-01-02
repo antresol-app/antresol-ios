@@ -23,10 +23,13 @@ public struct VideoPlayerDependencies {
     /// (`GET /api/me/screen-time`): a toast five minutes before the end, a
     /// gentle stop at it (the server stops the stream there anyway).
     public var isKid: Bool
+    /// Each series' last chosen tracks, shared by the app's players.
+    public var memory: TrackMemory
 
     public init(api: APIClient, userId: Int64, progress: ProgressSync, local: LocalMedia, defaults: UserDefaults,
                 mediaKeys: MediaKeyProvider, playlistSession: URLSession, isOffline: @escaping @MainActor () -> Bool,
-                consume: @escaping @MainActor (Error) -> Void, caps: ClientCaps, isKid: Bool = false) {
+                consume: @escaping @MainActor (Error) -> Void, caps: ClientCaps, isKid: Bool = false,
+                memory: TrackMemory = TrackMemory()) {
         self.api = api
         self.userId = userId
         self.progress = progress
@@ -38,6 +41,7 @@ public struct VideoPlayerDependencies {
         self.consume = consume
         self.caps = caps
         self.isKid = isKid
+        self.memory = memory
     }
 }
 
@@ -163,6 +167,11 @@ public final class VideoPlayerController: CommandTarget {
     @ObservationIgnored private(set) var trackPrefs = TrackPrefs()
     /// The subtitles chosen in this player: they outrank what was remembered.
     @ObservationIgnored private var chosenSubtitle: SubtitleChoice?
+    /// What was chosen in this player for the series (a movie: itself), over the episodes.
+    @ObservationIgnored private var chosen: (titleId: Int64, tracks: SeriesTracks)?
+    /// A saved copy's own tracks, in the engine's order.
+    @ObservationIgnored private var savedAudio: [AudioTrack] = []
+    @ObservationIgnored private var savedSubs: [SubTrack] = []
     /// The last choice sent to the server, a track or «Пропускать сам» (the
     /// next episode waits for it).
     @ObservationIgnored private var rememberTask: Task<Void, Never>?
@@ -230,9 +239,14 @@ public final class VideoPlayerController: CommandTarget {
     /// The recap, intro and credits pills of the part that plays.
     public private(set) var skips = SkipTracker() {
         // the tracker is stepped on every tick: what the chrome asks of it is kept apart
-        didSet { if hasSkipSegments != skips.hasSegments { hasSkipSegments = skips.hasSegments } }
+        didSet {
+            if hasSkipSegments != skips.hasSegments { hasSkipSegments = skips.hasSegments }
+            if skipCounting != skips.isCounting { skipCounting = skips.isCounting }
+        }
     }
     private(set) var hasSkipSegments = false
+    /// An automatic skip is waiting: the pill's fill is drawn between the ticks too.
+    private(set) var skipCounting = false
     /// «Пропускать сам»: the profile's, read with the track prefs of each
     /// episode (the server keeps it for every device). An older server keeps
     /// none: the choice then holds for this player only.
@@ -357,6 +371,7 @@ public final class VideoPlayerController: CommandTarget {
             // without the server only a saved episode plays next, and only the very next one
             next = await deps.local.savedNextEpisode(after: item.id)
         }
+        recallTracks(item)
         if !offline, localVideo != nil { refreshSaved(itemId: item.id) }
         audioChoice = nil
         audioChoicePart = -1
@@ -542,6 +557,8 @@ public final class VideoPlayerController: CommandTarget {
         audioIndex = -1
         subtitles = []
         localSubtitles = []
+        savedAudio = []
+        savedSubs = []
         legibleRows = []
         localAudio = []
         localAudioIndex = -1
@@ -633,6 +650,60 @@ public final class VideoPlayerController: CommandTarget {
     private func audioFor(_ f: MediaFile) -> Int? {
         let device = deps.defaults.string(forKey: Self.audioPref).map { wanted in { (lang: String) in TrackLabels.langKey(lang) == wanted } }
         return TrackPicker.audio(f.audio, series: lastAudio ?? trackPrefs.series?.audio, prefs: trackPrefs.prefs, device: device)
+    }
+
+    /// The series an episode's tracks are remembered for.
+    private func seriesId(of item: ItemDetail) -> Int64? {
+        item.kind == "episode" ? item.card.seriesId ?? series?.id : nil
+    }
+
+    /// The series' tracks of this start: what was chosen in this player, else what the server says, else
+    /// what the app last knew (a failed ask, an older server, offline).
+    private func recallTracks(_ item: ItemDetail) {
+        let sid = seriesId(of: item)
+        if chosen?.titleId != sid ?? item.id { chosen = (sid ?? item.id, SeriesTracks()) }
+        var tracks = trackPrefs.series ?? SeriesTracks()
+        if let sid { tracks = tracks.over(deps.memory[userId: deps.userId, seriesId: sid]) }
+        tracks = (chosen?.tracks ?? SeriesTracks()).over(tracks)
+        guard !tracks.isEmpty else { return }
+        trackPrefs.series = tracks
+        if let sid { deps.memory[userId: deps.userId, seriesId: sid] = tracks }
+    }
+
+    /// The part's library file of a saved copy.
+    private var savedFile: MediaFile? {
+        let id = localVideo.flatMap { $0.fileIds.indices.contains(part) ? $0.fileIds[part] : nil }
+        return item?.files.first { $0.id == id } ?? (parts.indices.contains(part) ? parts[part] : nil)
+    }
+
+    /// The copy's subtitle options as tracks. The copy keeps their languages only: the titles and «forced»
+    /// are the file's own, where its text tracks line up with the options.
+    static func savedSubtitles(_ options: [MediaOption], file: MediaFile?) -> [SubTrack] {
+        let text = file?.subs.filter { !$0.burnIn } ?? []
+        let aligned = text.count == options.count && zip(text, options).allSatisfy {
+            TrackPicker.trackLang(lang: $0.lang, title: $0.title) == TrackPicker.trackLang(lang: $1.lang, title: $1.name)
+        }
+        return options.enumerated().map { i, o in
+            SubTrack(index: i, codec: "", lang: o.lang, title: aligned ? text[i].title : o.name, forced: aligned && text[i].forced, url: "")
+        }
+    }
+
+    /// A saved copy starts with what a stream of it would (TrackPicker), among the tracks it carries.
+    private func pickSaved(_ audible: [MediaOption], _ legible: [MediaOption]) async {
+        savedAudio = audible.enumerated().map {
+            AudioTrack(index: $0, codec: "", lang: $1.lang, title: $1.name, default: $0 == localAudioIndex)
+        }
+        savedSubs = Self.savedSubtitles(legible, file: savedFile)
+        let device = deps.defaults.string(forKey: Self.audioPref).map { wanted in { (lang: String) in TrackLabels.langKey(lang) == wanted } }
+        if let want = TrackPicker.audio(savedAudio, series: lastAudio ?? trackPrefs.series?.audio, prefs: trackPrefs.prefs, device: device),
+           want != localAudioIndex {
+            localAudioIndex = want
+            await engine.selectAudible(want)
+        }
+        let playing = savedAudio.first { $0.index == localAudioIndex }
+        if let playing { lastAudio = TrackChoice(playing) }
+        subIndex = subtitleAmong(savedSubs, audio: playing)
+        if subIndex >= 0 { await engine.selectLegible(subIndex) }
     }
 
     // MARK: loading
@@ -929,9 +1000,16 @@ public final class VideoPlayerController: CommandTarget {
             }
             await engine.selectLegible(nil)
             // a device copy's tracks by their voice-overs' names (the display name is only language and codec)
-            localAudio = await engine.audibleMediaOptions().map(\.name)
+            let audible = await engine.audibleMediaOptions()
+            localAudio = audible.map(\.name)
             localAudioIndex = await engine.selectedAudible() ?? (localAudio.isEmpty ? -1 : 0)
             guard t == token, !isClosed else { return }
+            if localVideo != nil {
+                let legible = await engine.legibleMediaOptions()
+                guard t == token, !isClosed else { return }
+                await pickSaved(audible, legible)
+                guard t == token, !isClosed else { return }
+            }
         }
         readySettled = true
         learnDuration()
@@ -1352,6 +1430,12 @@ public final class VideoPlayerController: CommandTarget {
             guard localAudio.indices.contains(index), index != localAudioIndex else { return }
             localAudioIndex = index
             await engine.selectAudible(index)
+            if localVideo != nil, savedAudio.indices.contains(index) {
+                let t = savedAudio[index]
+                deps.defaults.set(TrackLabels.langKey(t.lang), forKey: Self.audioPref)
+                lastAudio = TrackChoice(t)
+                remember(.audio(TrackChoice(t)))
+            }
             return
         }
         guard index != audioIndex, let t = audio.first(where: { $0.index == index }) else { return }
@@ -1394,6 +1478,17 @@ public final class VideoPlayerController: CommandTarget {
         if selectsInEngine {
             subIndex = localSubtitles.indices.contains(index) ? index : -1
             await engine.selectLegible(subIndex >= 0 ? (legibleRows.indices.contains(subIndex) ? legibleRows[subIndex] : subIndex) : nil)
+            guard localVideo != nil else { return }
+            if subIndex < 0 {
+                deps.defaults.set("", forKey: Self.subtitlePref)
+                chosenSubtitle = .off
+                remember(.subtitlesOff)
+            } else if savedSubs.indices.contains(subIndex) {
+                let s = savedSubs[subIndex]
+                deps.defaults.set(TrackLabels.langKey(s.lang), forKey: Self.subtitlePref)
+                chosenSubtitle = .track(TrackChoice(s))
+                remember(.subtitle(TrackChoice(s)))
+            }
             return
         }
         let wasBurnt = burnChoice != nil
@@ -1430,6 +1525,10 @@ public final class VideoPlayerController: CommandTarget {
     /// the profile's defaults (TrackPicker, as the web VideoPlayer).
     private func pickSubtitle() {
         guard burnChoice == nil else { return }
+        selectSubtitle(subtitleAmong(subtitles, audio: audio.first { $0.index == audioIndex }))
+    }
+
+    private func subtitleAmong(_ subs: [SubTrack], audio playing: AudioTrack?) -> Int {
         let series: TrackChoice?
         let off: Bool
         switch chosenSubtitle {
@@ -1440,13 +1539,20 @@ public final class VideoPlayerController: CommandTarget {
         let device: TrackPicker.Device? = deps.defaults.string(forKey: Self.subtitlePref).map { want in
             want.isEmpty ? .off : .lang { TrackLabels.langKey($0) == want }
         }
-        let playing = audio.first { $0.index == audioIndex }
-        selectSubtitle(TrackPicker.subtitle(subtitles, audio: playing, series: series, seriesOff: off, prefs: trackPrefs.prefs, device: device))
+        return TrackPicker.subtitle(subs, audio: playing, series: series, seriesOff: off, prefs: trackPrefs.prefs, device: device)
     }
 
     /// A choice in the menu, kept for the series on the server (episodes only).
     private func remember(_ choice: RememberedTrack) {
-        guard let item, item.kind == "episode", !deps.isOffline() else { return }
+        guard let item else { return }
+        chosen?.tracks.apply(choice)
+        guard item.kind == "episode" else { return }
+        if let sid = seriesId(of: item) {
+            var kept = deps.memory[userId: deps.userId, seriesId: sid] ?? SeriesTracks()
+            kept.apply(choice)
+            deps.memory[userId: deps.userId, seriesId: sid] = kept
+        }
+        guard !deps.isOffline() else { return }
         let api = deps.api
         let previous = rememberTask
         let log = log

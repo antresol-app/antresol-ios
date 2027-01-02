@@ -759,7 +759,8 @@ struct OneLocalVideo: LocalMedia {
         #expect(c.autoSkip == AutoSkip(intro: true))
         engine.seekableTimeRanges = [0...120]
         engine.currentTime = 61
-        c.tick()
+        engine.rate = 1
+        playOutTheWait(c)
         await c.settle()
         #expect(engine.seeks.isEmpty && told.isEmpty, "in a session nothing skips by itself")
         let pill = try #require(c.skipPill(controlsShown: true))
@@ -787,7 +788,13 @@ struct OneLocalVideo: LocalMedia {
         engine.currentTime = 61
         c.tick()
         await c.settle()
+        // the pill first, filling: no jump yet
+        #expect(engine.seeks.isEmpty)
+        #expect(c.skipCounting)
+        playOutTheWait(c)
+        await c.settle()
         #expect(engine.seeks.last == 100)
+        #expect(!c.skipCounting)
     }
 
     /// The session's corrective seeks land on the frame asked for: a keyframe near it would leave the drift over its
@@ -1526,6 +1533,12 @@ struct OneLocalVideo: LocalMedia {
     /// Now, to the whole second: ticks at k + 0.5 s differ by exactly that (the countdown adds them up).
     private func wholeSecond() -> Date { Date(timeIntervalSinceReferenceDate: Date().timeIntervalSinceReferenceDate.rounded()) }
 
+    /// The 2 s an automatic skip waits, played: a tick a second.
+    private func playOutTheWait(_ c: VideoPlayerController) {
+        let t0 = wholeSecond()
+        for k in 0...2 { c.tick(now: t0.addingTimeInterval(Double(k))) }
+    }
+
     /// The track prefs of item 7 with the profile's «Пропускать сам» (nil: an older server says none).
     private func routeAutoSkip(_ server: FakeServer, _ autoSkip: String?) {
         let skip = autoSkip.map { #","autoSkip":\#($0)"# } ?? ""
@@ -1562,7 +1575,7 @@ struct OneLocalVideo: LocalMedia {
         engine.becomeReady()
         await c.settle()
         engine.currentTime = 0.5
-        c.tick()
+        playOutTheWait(c)
         await c.settle()
         #expect(engine.seeks.last == 40)
         #expect(c.skipNote()?.kind == .recap)
@@ -1574,7 +1587,7 @@ struct OneLocalVideo: LocalMedia {
         // taken back: it plays, and is not skipped again
         let seeks = engine.seeks.count
         engine.currentTime = 1
-        c.tick()
+        playOutTheWait(c)
         await c.settle()
         #expect(engine.seeks.count == seeks)
         // the menu: only the kind that changed goes to the server
@@ -1663,7 +1676,7 @@ struct OneLocalVideo: LocalMedia {
         engine.becomeReady()
         await c.settle()
         engine.duringSeek = nil
-        c.tick()
+        playOutTheWait(c)
         await c.settle()
         #expect(engine.seeks == [600])
         #expect(c.skipNote() == nil)
@@ -1830,7 +1843,10 @@ struct OneLocalVideo: LocalMedia {
         engine.currentTime = 1250.5
         c.tick()
         await c.settle()
-        // no countdown: the first tick in the credits already went on
+        #expect(!server.requests.contains { $0.path == "/api/items/8" })
+        // not the 10 s countdown: the 2 s of an automatic skip
+        playOutTheWait(c)
+        await c.settle()
         #expect(server.requests.contains { $0.path == "/api/items/8" })
         c.close()
 
@@ -1847,7 +1863,7 @@ struct OneLocalVideo: LocalMedia {
         filmEngine.becomeReady()
         await film.settle()
         filmEngine.currentTime = 7101
-        film.tick()
+        playOutTheWait(film)
         await film.settle()
         #expect(film.isClosed)
     }
@@ -2213,7 +2229,7 @@ extension VideoPlayerControllerTests {
         engine.becomeReady()
         await c.settle()
         engine.currentTime = 61
-        c.tick()
+        playOutTheWait(c)
         await c.settle()
         #expect(engine.seeks.last == 100) // skipped by itself, offline
         #expect(c.skipNote()?.kind == .intro)
@@ -2331,5 +2347,183 @@ extension VideoPlayerControllerTests {
         c.tick()
         #expect(c.skipPill(controlsShown: false) == .skipCredits(to: 1290, endsFile: false))
         #expect(!c.showsUpNext)
+    }
+}
+
+// MARK: the next episode keeps the sound and the subtitles
+
+extension VideoPlayerControllerTests {
+    /// Two Russian voices (the file's default first), the original, and three subtitle tracks.
+    private static let voices = [
+        AudioTrack(index: 1, codec: "ac3", lang: "rus", title: "Многоголосый (Studio A) AC3 5.1 @ 384 kbps", default: true),
+        AudioTrack(index: 2, codec: "ac3", lang: "rus", title: "Многоголосый (Studio B) AC3 5.1 @ 384 kbps"),
+        AudioTrack(index: 3, codec: "ac3", lang: "eng", title: "Оригинал AC3 5.1 @ 384 kbps"),
+    ]
+    private static let captions = [
+        SubTrack(index: 4, codec: "subrip", lang: "rus", title: "Полные", default: true, url: "/api/subs/9/4.vtt"),
+        SubTrack(index: 5, codec: "subrip", lang: "rus", title: "Форсированные", forced: true, url: "/api/subs/9/5.vtt"),
+        SubTrack(index: 6, codec: "subrip", lang: "eng", title: "Full (SDH)", url: "/api/subs/9/6.vtt"),
+    ]
+    /// The profile keeps the household's defaults: Russian, then English; subtitles off.
+    private static let household = #""prefs":{"audioLangs":["ru","en"],"subMode":"off","subLangs":["ru","en"],"subSize":"m","subBackground":"none","custom":false}"#
+
+    private func seriesEpisode(_ id: Int64, file: Int64) -> ItemDetail {
+        ItemDetail(card: Card(id: id, kind: "episode", title: "Episode \(id)", seriesId: 3),
+                   files: [MediaFile(id: file, name: "e\(id).mkv", size: 1, durationMs: 1_300_000, audio: Self.voices, subs: Self.captions)])
+    }
+
+    private var show: ItemDetail {
+        ItemDetail(card: Card(id: 3, kind: "series", title: "Show"),
+                   seasons: [Season(id: 30, number: 1, title: "", episodes: [
+                       Episode(card: Card(id: 7, kind: "episode", title: "Episode 7", seriesId: 3), seasonNo: 1, episodeNo: 1),
+                       Episode(card: Card(id: 8, kind: "episode", title: "Episode 8", seriesId: 3), seasonNo: 1, episodeNo: 2),
+                   ])])
+    }
+
+    private func routeShow(_ server: FakeServer, second: String) throws {
+        server.route("GET /api/items/7/track-prefs", body: Data(#"{\#(Self.household),"series":null,"offsets":{}}"#.utf8))
+        server.route("PUT /api/items/7/track-prefs", status: 204, body: Data())
+        server.route("PUT /api/progress/8", status: 204, body: Data())
+        server.route("GET /api/items/8", body: try APIClient.encoder.encode(seriesEpisode(8, file: 10)))
+        server.route("GET /api/items/8/track-prefs", status: second.isEmpty ? 500 : 200, body: Data(second.utf8))
+        for (file, path) in [(9, "9"), (10, "10")] {
+            server.route("POST /api/play/\(file)", body: try played(audio: 1))
+            for sub in 4...6 {
+                server.route("GET /api/subs/\(path)/\(sub).vtt", headers: ["Content-Type": "text/vtt"],
+                             body: Data("WEBVTT\n\n00:00.500 --> 00:03.000\nHello\n".utf8))
+            }
+        }
+    }
+
+    private func played(audio: Int) throws -> Data {
+        try hlsResponse {
+            $0.durationMs = 1_300_000
+            $0.audio = Self.voices
+            $0.subtitles = Self.captions
+            $0.audioIndex = audio
+            $0.segments = [PlaySegment(.credits, startSec: 1250, endSec: 1300)]
+        }
+    }
+
+    /// Chooses the voice `audio` and the subtitles `sub` in the first episode.
+    private func chosen(_ server: FakeServer, _ engine: FakeEngine, audio: Int, sub: Int) async throws -> VideoPlayerController {
+        let m = try await signedIn(server)
+        let c = try controller(m, engine)
+        await c.start(item: seriesEpisode(7, file: 9), fileIndex: 0, fromStart: true, series: show)
+        await c.settle()
+        engine.becomeReady()
+        await c.settle()
+        server.route("POST /api/play/9", body: try played(audio: audio))
+        await c.chooseAudio(audio)
+        await c.settle()
+        await c.chooseSubtitle(sub)
+        await c.settle()
+        return c
+    }
+
+    private static let englishRemembered = #"{\#(household),"series":{"audio":{"lang":"eng","title":"Оригинал AC3 5.1 @ 384 kbps"},"subtitle":{"lang":"eng","title":"Full (SDH)"},"subtitlesOff":false},"offsets":{}}"#
+
+    @Test(arguments: [false, true])
+    func theNextEpisodeKeepsTheSoundAndTheSubtitles(automatic: Bool) async throws {
+        let server = FakeServer()
+        try routeShow(server, second: Self.englishRemembered)
+        let engine = FakeEngine()
+        let c = try await chosen(server, engine, audio: 3, sub: 6)
+        if automatic {
+            engine.becomeReady()
+            await c.settle()
+            engine.onChange?(.ended)
+        } else {
+            await c.playNext()
+        }
+        await c.settle()
+        #expect(c.item?.id == 8)
+        #expect(c.playRequests.last?.audioIndex == 3)
+        #expect(c.subIndex == 6)
+        // the choices were sent before the next episode asked what was chosen
+        let order = server.requests.filter { $0.path.hasSuffix("/track-prefs") }.map { "\($0.method) \($0.path)" }
+        #expect(order.suffix(3) == ["PUT /api/items/7/track-prefs", "PUT /api/items/7/track-prefs", "GET /api/items/8/track-prefs"])
+    }
+
+    /// The server does not answer for the second episode: what was chosen is not lost, the second voice of a language too.
+    @Test func aFailedAskKeepsTheLastChoice() async throws {
+        let server = FakeServer()
+        try routeShow(server, second: "")
+        let c = try await chosen(server, FakeEngine(), audio: 2, sub: 6)
+        await c.playNext()
+        await c.settle()
+        #expect(c.item?.id == 8)
+        #expect(c.playRequests.last?.audioIndex == 2)
+        #expect(c.subIndex == 6)
+    }
+
+    private func savedShow() throws -> SavedVideos {
+        let files = [7: "/tmp/vault-local/episode-7.mp4", 8: "/tmp/vault-local/episode-8.mp4"]
+        return SavedVideos(
+            videos: [7: LocalVideo(parts: [URL(fileURLWithPath: files[7]!)], partDurationsMs: [1_300_000], fileIds: [9]),
+                     8: LocalVideo(parts: [URL(fileURLWithPath: files[8]!)], partDurationsMs: [1_300_000], fileIds: [10])],
+            items: [8: seriesEpisode(8, file: 10)],
+            nexts: [7: Episode(card: Card(id: 8, kind: "episode", title: "Episode 8", seriesId: 3), seasonNo: 1, episodeNo: 2)])
+    }
+
+    /// A saved copy's own tracks: the voices by their names, the subtitles by their languages alone.
+    private func savedEngine() -> FakeEngine {
+        let engine = FakeEngine()
+        engine.audibleNames = [Self.voices[0].title, Self.voices[2].title]
+        engine.audibleLangs = ["ru", "en"]
+        engine.legibleNames = ["Russian", "Russian (forced)", "English"]
+        engine.legibleLangs = ["ru", "ru", "en"]
+        return engine
+    }
+
+    @Test(arguments: [false, true])
+    func aSavedNextEpisodeKeepsTheSoundAndTheSubtitles(automatic: Bool) async throws {
+        let server = FakeServer()
+        let m = try await signedIn(server)
+        let engine = savedEngine()
+        let c = try offlineController(m, engine, local: savedShow())
+        await c.start(item: seriesEpisode(7, file: 9), fileIndex: 0, fromStart: true)
+        await c.settle()
+        engine.becomeReady()
+        await c.settle()
+        await c.chooseAudio(1)
+        await c.chooseSubtitle(2)
+        engine.selections = []
+        if automatic {
+            engine.onChange?(.ended)
+        } else {
+            await c.playNext()
+        }
+        await c.settle()
+        engine.becomeReady()
+        await c.settle()
+        #expect(c.item?.id == 8)
+        #expect(engine.selections.last { $0.hasPrefix("audio ") } == "audio \(Self.voices[2].title)")
+        #expect(engine.selections.last == "subs English")
+        #expect(c.localAudioIndex == 1 && c.subIndex == 2)
+    }
+
+    /// The choice made in a stream is what a saved next episode plays with, and «off» stays off.
+    @Test func aStreamedChoiceCarriesToASavedEpisodeAndOffStaysOff() async throws {
+        let server = FakeServer()
+        try routeShow(server, second: "")
+        let m = try await signedIn(server)
+        let engine = savedEngine()
+        let local = SavedVideos(videos: [8: LocalVideo(parts: [URL(fileURLWithPath: "/tmp/vault-local/episode-8.mp4")],
+                                                       partDurationsMs: [1_300_000], fileIds: [10])])
+        let c = try controller(m, engine, local: local)
+        await c.start(item: seriesEpisode(7, file: 9), fileIndex: 0, fromStart: true, series: show)
+        await c.settle()
+        server.route("POST /api/play/9", body: try played(audio: 3))
+        await c.chooseAudio(3)
+        await c.chooseSubtitle(6)
+        await c.chooseSubtitle(-1)
+        await c.settle()
+        await c.playNext()
+        await c.settle()
+        engine.becomeReady()
+        await c.settle()
+        #expect(c.localAudioIndex == 1)
+        #expect(c.subIndex == -1)
     }
 }
